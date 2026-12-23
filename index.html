@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>ПДД РБ — Mini App Neon v3</title>
+<title>ПДД РБ Тренажёр</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
     --card: rgba(14, 20, 44, 0.86);
     --border: rgba(107, 183, 255, 0.34);
     --green: #00ff88;
-    --green-dim: rgba(0, 255, 136, 0.16);
     --yellow: #ffe14d;
     --orange: #ffab2e;
     --red: #ff4d5e;
@@ -19,13 +19,9 @@
     --text: #f2f6ff;
     --muted: #92a0c8;
     --snow: #f4f8ff;
-    --glow-green: 0 0 18px rgba(0, 255, 136, 0.45);
-    --glow-blue: 0 0 18px rgba(92, 200, 255, 0.5);
-    --glow-purple: 0 0 20px rgba(166, 107, 255, 0.55);
-    --glow-pink: 0 0 20px rgba(255, 92, 184, 0.55);
-    --glow-orange: 0 0 18px rgba(255, 171, 46, 0.5);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, sans-serif;
     background: linear-gradient(180deg, #060a1c 0%, #030510 100%);
@@ -36,8 +32,6 @@
     overflow-x: hidden;
     transition: background 0.45s ease;
   }
-
-  /* Яркие сезонные фоны с неоновыми ореолами */
   body[data-season="winter"] {
     background:
       radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.32) 0%, transparent 42%),
@@ -66,15 +60,12 @@
       radial-gradient(circle at 80% 92%, rgba(245, 158, 11, 0.24) 0%, transparent 42%),
       linear-gradient(180deg, #1c0f06 0%, #080402 100%);
   }
-
   .season-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
   .particle { position: absolute; top: -10%; opacity: 0.9; animation: fall linear infinite; }
   @keyframes fall {
     0% { transform: translateY(-10vh) translateX(0) rotate(0deg); }
     100% { transform: translateY(110vh) translateX(40px) rotate(360deg); }
   }
-
-  /* Неоновая сетка-асфальт */
   body::before {
     content: '';
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -85,173 +76,69 @@
     mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%);
     -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%);
   }
-
   .app {
-    width: 100%; max-width: 420px; min-height: 100vh;
+    width: 100%; max-width: 460px; min-height: 100vh;
     display: flex; flex-direction: column;
-    padding-bottom: 100px; position: relative; z-index: 1;
+    padding-bottom: 104px; position: relative; z-index: 1;
   }
   .screen { display: none; padding: 16px 16px 30px; animation: fade .22s ease; flex: 1; }
   .screen.active { display: block; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-  .top h1 {
-    font-size: 22px; font-weight: 900; letter-spacing: -0.4px;
-    display: flex; align-items: center; gap: 6px;
-    text-shadow: 0 0 16px rgba(92, 200, 255, 0.35);
-  }
+  .top h1 { font-size: 22px; font-weight: 900; letter-spacing: -0.4px; display: flex; align-items: center; gap: 6px; text-shadow: 0 0 16px rgba(92, 200, 255, 0.35); }
   .pill {
     background: rgba(92, 200, 255, 0.16);
     border: 1px solid rgba(92, 200, 255, 0.55);
-    color: #9fe0ff;
-    font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 999px;
-    white-space: nowrap;
+    color: #9fe0ff; font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 999px; white-space: nowrap;
     box-shadow: 0 0 14px rgba(92, 200, 255, 0.28);
   }
-
   .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 16px;
-    margin-bottom: 12px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow:
-      0 12px 32px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255,255,255,0.08),
-      0 0 24px rgba(92, 200, 255, 0.08);
-    position: relative;
-    overflow: hidden;
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; margin-bottom: 12px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 24px rgba(92, 200, 255, 0.08);
+    position: relative; overflow: hidden;
   }
-  .card::after {
-    content: '';
-    position: absolute; inset: 0;
-    border-radius: 22px;
-    pointer-events: none;
-    box-shadow: inset 0 0 24px rgba(107, 183, 255, 0.06);
-  }
-  .card h2 {
-    font-size: 11.5px; color: var(--muted); text-transform: uppercase;
-    letter-spacing: 1.1px; margin-bottom: 10px; font-weight: 800;
-    display: flex; align-items: center; gap: 6px;
-  }
-
-  /* Hero с ярким неоновым свечением */
+  .card h2 { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.1px; margin-bottom: 10px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
   .hero {
     background: linear-gradient(145deg, #0a1b42 0%, #143a7a 50%, #0c1f4a 100%);
     border: 1.5px solid rgba(92, 200, 255, 0.6);
-    box-shadow:
-      0 14px 38px rgba(0, 0, 0, 0.5),
-      0 0 32px rgba(92, 200, 255, 0.28),
-      inset 0 0 42px rgba(92, 200, 255, 0.12);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.5), 0 0 32px rgba(92, 200, 255, 0.28), inset 0 0 42px rgba(92, 200, 255, 0.12);
     min-height: 186px;
-    transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
   }
-  body[data-season="spring"] .hero {
-    background: linear-gradient(145deg, #0e2924 0%, #175248 55%, #0d2a25);
-    border-color: rgba(52, 211, 153, 0.68);
-    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(244,114,182,0.28), inset 0 0 42px rgba(52,211,153,0.14);
-  }
-  body[data-season="summer"] .hero {
-    background: linear-gradient(145deg, #0a274b 0%, #165a96 55%, #0c294d);
-    border-color: rgba(56, 189, 248, 0.72);
-    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(250,204,21,0.3), inset 0 0 42px rgba(56,189,248,0.16);
-  }
-  body[data-season="autumn"] .hero {
-    background: linear-gradient(145deg, #2e1808 0%, #5c3512 55%, #291406);
-    border-color: rgba(251, 146, 60, 0.72);
-    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(251,146,60,0.3), inset 0 0 42px rgba(244,63,94,0.14);
-  }
-
+  body[data-season="spring"] .hero { background: linear-gradient(145deg, #0e2924 0%, #175248 55%, #0d2a25); border-color: rgba(52, 211, 153, 0.68); }
+  body[data-season="summer"] .hero { background: linear-gradient(145deg, #0a274b 0%, #165a96 55%, #0c294d); border-color: rgba(56, 189, 248, 0.72); }
+  body[data-season="autumn"] .hero { background: linear-gradient(145deg, #2e1808 0%, #5c3512 55%, #291406); border-color: rgba(251, 146, 60, 0.72); }
   .hero-road { position: absolute; right: -6px; top: 0; width: 235px; height: 186px; pointer-events: none; filter: drop-shadow(0 0 10px rgba(92, 200, 255, 0.35)); }
   .hero h2 { color: rgba(255,255,255,0.85); }
-  .big {
-    font-size: 42px; font-weight: 900; letter-spacing: -1.2px; line-height: 1;
-    color: #fff;
-    text-shadow: 0 0 24px rgba(0, 255, 136, 0.55), 0 0 42px rgba(92, 200, 255, 0.35);
-  }
+  .big { font-size: 42px; font-weight: 900; letter-spacing: -1.2px; line-height: 1; color: #fff; text-shadow: 0 0 24px rgba(0, 255, 136, 0.55), 0 0 42px rgba(92, 200, 255, 0.35); }
   .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
-  .green { color: var(--green); text-shadow: 0 0 12px rgba(0,255,136,0.35); }
-  .orange { color: var(--orange); text-shadow: 0 0 12px rgba(255,171,46,0.35); }
-  .red { color: var(--red); text-shadow: 0 0 12px rgba(255,77,94,0.35); }
-  .blue { color: var(--blue); text-shadow: 0 0 12px rgba(92,200,255,0.35); }
-  .yellow { color: var(--yellow); text-shadow: 0 0 12px rgba(255,225,77,0.35); }
-
+  .green { color: var(--green); } .orange { color: var(--orange); } .red { color: var(--red); } .blue { color: var(--blue); } .yellow { color: var(--yellow); }
   .s-g { display: none; }
   body[data-season="winter"] .s-winter { display: block; }
   body[data-season="spring"] .s-spring { display: block; }
   body[data-season="summer"] .s-summer { display: block; }
   body[data-season="autumn"] .s-autumn { display: block; }
-
-  /* Дорожная разметка-прогресс с неоном */
-  .road-progress {
-    height: 15px; background: #0b1328; border-radius: 999px;
-    border: 1px solid rgba(92, 200, 255, 0.42);
-    overflow: hidden; margin: 12px 0 8px; position: relative;
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.7), 0 0 14px rgba(92,200,255,0.18);
-  }
-  .road-fill {
-    height: 100%; border-radius: 999px;
-    background: linear-gradient(90deg, #5cc8ff, #00ff88);
-    box-shadow: 0 0 18px rgba(0, 255, 136, 0.65);
-    position: relative;
-  }
-  .road-fill::after {
-    content: ''; position: absolute; inset: 0;
-    background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(8,16,36,0.75) 10px 18px);
-    opacity: 0.8;
-  }
-
-  .btn {
-    width: 100%; padding: 14px; border-radius: 16px; border: none;
-    font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 8px;
-    font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px;
-    transition: transform .12s ease, box-shadow .2s ease;
-  }
+  .road-progress { height: 15px; background: #0b1328; border-radius: 999px; border: 1px solid rgba(92, 200, 255, 0.42); overflow: hidden; margin: 12px 0 8px; position: relative; }
+  .road-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5cc8ff, #00ff88); box-shadow: 0 0 18px rgba(0, 255, 136, 0.65); position: relative; }
+  .road-fill::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(8,16,36,0.75) 10px 18px); opacity: 0.8; }
+  .btn { width: 100%; padding: 14px; border-radius: 16px; border: none; font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 8px; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .12s ease; }
   .btn:active { transform: scale(0.97); }
-  .btn-p {
-    background: linear-gradient(135deg, #e0f2ff, #ffffff, #b8f5dc);
-    color: #06192a;
-    box-shadow: 0 8px 24px rgba(92, 200, 255, 0.35), 0 0 20px rgba(0, 255, 136, 0.3);
-  }
-  .btn-b {
-    background: linear-gradient(135deg, #2563eb, #38bdf8, #6366f1);
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.45), 0 0 18px rgba(99, 102, 241, 0.4);
-  }
-  .btn-s {
-    background: rgba(255,255,255,0.06);
-    color: var(--text);
-    border: 1px solid rgba(148, 197, 255, 0.26);
-    box-shadow: inset 0 0 12px rgba(92, 200, 255, 0.06);
-  }
-  .btn-o {
-    background: rgba(255, 171, 46, 0.16);
-    color: #ffc366;
-    border: 1px solid rgba(255, 171, 46, 0.55);
-    box-shadow: 0 6px 18px rgba(255, 171, 46, 0.22);
-  }
-  .btn-pro {
-    background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
-    color: #fff;
-    box-shadow: 0 8px 26px rgba(166, 107, 255, 0.5), 0 0 22px rgba(255, 92, 184, 0.4);
-  }
+  .btn-p { background: linear-gradient(135deg, #e0f2ff, #ffffff, #b8f5dc); color: #06192a; box-shadow: 0 8px 24px rgba(92, 200, 255, 0.35), 0 0 20px rgba(0, 255, 136, 0.3); }
+  .btn-b { background: linear-gradient(135deg, #2563eb, #38bdf8, #6366f1); color: #fff; box-shadow: 0 8px 24px rgba(56, 189, 248, 0.45); }
+  .btn-s { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(148, 197, 255, 0.26); }
+  .btn-o { background: rgba(255, 171, 46, 0.16); color: #ffc366; border: 1px solid rgba(255, 171, 46, 0.55); }
+  .btn-pro { background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b); color: #fff; box-shadow: 0 8px 26px rgba(166, 107, 255, 0.5); }
   .btn-sm { padding: 8px 12px; font-size: 12.5px; width: auto; border-radius: 12px; margin-top: 0; }
-
   .tl-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-  .tl-badge.ok { background: rgba(0,255,136,0.16); color: var(--green); border: 1px solid rgba(0,255,136,0.5); box-shadow: 0 0 12px rgba(0,255,136,0.25); }
-  .tl-badge.warn { background: rgba(255,171,46,0.16); color: var(--orange); border: 1px solid rgba(255,171,46,0.5); box-shadow: 0 0 12px rgba(255,171,46,0.22); }
-  .tl-badge.learn { background: rgba(92,200,255,0.16); color: var(--blue); border: 1px solid rgba(92,200,255,0.5); box-shadow: 0 0 12px rgba(92,200,255,0.25); }
+  .tl-badge.ok { background: rgba(0,255,136,0.16); color: var(--green); border: 1px solid rgba(0,255,136,0.5); }
+  .tl-badge.warn { background: rgba(255,171,46,0.16); color: var(--orange); border: 1px solid rgba(255,171,46,0.5); }
+  .tl-badge.learn { background: rgba(92,200,255,0.16); color: var(--blue); border: 1px solid rgba(92,200,255,0.5); }
   .tl-badge.new { background: rgba(148,163,184,0.14); color: #a8b6d8; border: 1px solid rgba(148,163,184,0.32); }
-
   .tl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .tl-dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
   .tl-dot.warn { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
   .tl-dot.learn { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
   .tl-dot.new { background: #7080a8; }
-
   .topic { padding: 12px 0; border-bottom: 1px dashed rgba(148, 197, 255, 0.16); }
   .topic:last-child { border-bottom: none; }
   .topic-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -259,274 +146,78 @@
   .topic-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
   .topic-bar { flex: 1; height: 7px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
   .topic-fill { height: 100%; border-radius: 999px; box-shadow: 0 0 10px currentColor; }
-
-  .q-img-wrap {
-    background: linear-gradient(180deg, #0b1735, #10204a);
-    border: 1px solid rgba(92, 200, 255, 0.35);
-    border-radius: 16px; padding: 12px; margin-bottom: 12px;
-    display: flex; align-items: center; justify-content: center; gap: 18px;
-    box-shadow: inset 0 0 24px rgba(92, 200, 255, 0.12);
-  }
-  .opt {
-    width: 100%; text-align: left; background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(148, 197, 255, 0.22);
-    color: var(--text); padding: 14px; border-radius: 15px; margin-top: 8px;
-    font-size: 14.5px; font-weight: 600; display: flex; gap: 10px; align-items: center;
-    font-family: inherit; transition: all .15s ease;
-  }
-  .opt .l {
-    width: 28px; height: 28px; border-radius: 9px; background: rgba(92,200,255,0.14);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 12px; flex-shrink: 0; color: var(--blue);
-  }
-  .opt.correct {
-    background: rgba(0,255,136,0.16); border-color: var(--green); color: #b8ffe0;
-    box-shadow: 0 0 18px rgba(0,255,136,0.25);
-  }
-  .opt.correct .l { background: var(--green); color: #042413; box-shadow: 0 0 10px var(--green); }
-  .opt.wrong {
-    background: rgba(255,77,94,0.16); border-color: var(--red); color: #ffc2c8;
-    box-shadow: 0 0 18px rgba(255,77,94,0.25);
-  }
-  .opt.wrong .l { background: var(--red); color: #fff; box-shadow: 0 0 10px var(--red); }
+  .q-img-wrap { background: linear-gradient(180deg, #0b1735, #10204a); border: 1px solid rgba(92, 200, 255, 0.35); border-radius: 16px; padding: 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .opt { width: 100%; text-align: left; background: rgba(255,255,255,0.05); border: 1px solid rgba(148, 197, 255, 0.22); color: var(--text); padding: 14px; border-radius: 15px; margin-top: 8px; font-size: 14.5px; font-weight: 600; display: flex; gap: 10px; align-items: center; font-family: inherit; transition: all .15s ease; }
+  .opt .l { width: 28px; height: 28px; border-radius: 9px; background: rgba(92,200,255,0.14); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; flex-shrink: 0; color: var(--blue); }
+  .opt.correct { background: rgba(0,255,136,0.16); border-color: var(--green); color: #b8ffe0; }
+  .opt.correct .l { background: var(--green); color: #042413; }
+  .opt.wrong { background: rgba(255,77,94,0.16); border-color: var(--red); color: #ffc2c8; }
+  .opt.wrong .l { background: var(--red); color: #fff; }
   .opt:disabled { opacity: 0.94; }
-
   .stat-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13.5px; }
   .stat-bar { flex: 1; height: 7px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
-
-  /* Навигация с ярким неоном */
-  .nav {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 420px;
-    background: rgba(6, 10, 26, 0.96); backdrop-filter: blur(22px);
-    border-top: 1px solid rgba(92, 200, 255, 0.34);
-    box-shadow: 0 -10px 30px rgba(0,0,0,0.55), 0 -2px 18px rgba(92,200,255,0.18);
-    display: flex; justify-content: space-around;
-    padding: 8px 4px calc(10px + env(safe-area-inset-bottom));
-    z-index: 10;
-  }
-  .nav button {
-    background: none; border: none; color: var(--muted);
-    font-size: 10px; font-weight: 800; display: flex; flex-direction: column;
-    align-items: center; gap: 3px; padding: 5px 8px; border-radius: 14px;
-    font-family: inherit; transition: all .18s ease;
-  }
-  .nav button.active {
-    color: #fff;
-    background: linear-gradient(135deg, rgba(92,200,255,0.22), rgba(0,255,136,0.16));
-    box-shadow: 0 0 16px rgba(92,200,255,0.35);
-  }
+  .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px; background: rgba(6, 10, 26, 0.96); backdrop-filter: blur(22px); border-top: 1px solid rgba(92, 200, 255, 0.34); display: flex; justify-content: space-around; padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+  .nav button { background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 14px; font-family: inherit; }
+  .nav button.active { color: #fff; background: linear-gradient(135deg, rgba(92,200,255,0.22), rgba(0,255,136,0.16)); }
   .nav .i { font-size: 19px; }
-
-  .ai-fab {
-    position: fixed; right: 16px; bottom: 104px;
-    background: linear-gradient(135deg, #6366f1, #38bdf8, #a66bff);
-    color: #fff; border: none; border-radius: 999px;
-    padding: 12px 16px; font-weight: 900; font-size: 13px;
-    box-shadow: 0 10px 28px rgba(99,102,241,0.55), 0 0 20px rgba(92,200,255,0.5);
-    z-index: 20; font-family: inherit;
-    animation: pulseAi 2.8s ease-in-out infinite;
-  }
-  @keyframes pulseAi {
-    0%, 100% { box-shadow: 0 10px 28px rgba(99,102,241,0.55), 0 0 18px rgba(92,200,255,0.45); }
-    50% { box-shadow: 0 10px 34px rgba(166,107,255,0.75), 0 0 28px rgba(92,200,255,0.75); }
-  }
-
-  .admin-fab {
-    position: fixed; left: 16px; bottom: 104px;
-    background: rgba(12, 18, 42, 0.92);
-    border: 1px solid rgba(255, 171, 46, 0.55);
-    color: #ffd28a; border-radius: 999px;
-    padding: 10px 14px; font-weight: 800; font-size: 12.5px;
-    box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 16px rgba(255,171,46,0.25);
-    z-index: 20; font-family: inherit;
-    backdrop-filter: blur(12px);
-  }
-  .admin-fab.active {
-    background: linear-gradient(135deg, #ff9f0a, #ff4d5e);
-    color: #fff; border-color: transparent;
-    box-shadow: 0 8px 24px rgba(255,77,94,0.5);
-  }
-
-  .sheet {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(105%);
-    width: 100%; max-width: 420px; background: #0e1633;
-    border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-    transition: transform .28s ease; z-index: 50;
-    border-top: 1px solid rgba(92, 200, 255, 0.45);
-    box-shadow: 0 -20px 60px rgba(0,0,0,0.7), 0 -4px 28px rgba(92,200,255,0.22);
-    max-height: 85vh; overflow-y: auto;
-  }
+  .ai-fab { position: fixed; right: 16px; bottom: 108px; background: linear-gradient(135deg, #6366f1, #38bdf8, #a66bff); color: #fff; border: none; border-radius: 999px; padding: 12px 16px; font-weight: 900; font-size: 13px; box-shadow: 0 10px 28px rgba(99,102,241,0.55); z-index: 20; font-family: inherit; }
+  .admin-fab { position: fixed; left: 16px; bottom: 108px; background: rgba(12, 18, 42, 0.92); border: 1px solid rgba(255, 171, 46, 0.55); color: #ffd28a; border-radius: 999px; padding: 10px 14px; font-weight: 800; font-size: 12.5px; z-index: 20; font-family: inherit; }
+  .admin-fab.active { background: linear-gradient(135deg, #ff9f0a, #ff4d5e); color: #fff; border-color: transparent; }
+  .sheet { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(105%); width: 100%; max-width: 460px; background: #0e1633; border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); transition: transform .28s ease; z-index: 50; border-top: 1px solid rgba(92, 200, 255, 0.45); max-height: 85vh; overflow-y: auto; }
   .sheet.open { transform: translateX(-50%) translateY(0); }
-  .sheet::before {
-    content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-    width: 42px; height: 4px; background: rgba(92,200,255,0.45); border-radius: 999px;
-  }
-  .sheet h3 { margin: 10px 0 8px; font-size: 18px; color: #fff; text-shadow: 0 0 12px rgba(92,200,255,0.4); }
+  .sheet::before { content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 42px; height: 4px; background: rgba(92,200,255,0.45); border-radius: 999px; }
+  .sheet h3 { margin: 10px 0 8px; font-size: 18px; }
   .sheet .doc-text { font-size: 13.5px; line-height: 1.6; color: #d0dcff; white-space: pre-line; }
-
-  .ad {
-    background: rgba(92, 200, 255, 0.06); border: 1px dashed rgba(92, 200, 255, 0.34);
-    border-radius: 14px; padding: 10px 12px; text-align: center; font-size: 12px;
-    color: #9ab3e0; margin-bottom: 12px;
-  }
+  .ad { background: rgba(92, 200, 255, 0.06); border: 1px dashed rgba(92, 200, 255, 0.34); border-radius: 14px; padding: 10px 12px; text-align: center; font-size: 12px; color: #9ab3e0; margin-bottom: 12px; }
   .legal { text-align: center; font-size: 11px; color: #7b8bb5; margin-top: 12px; line-height: 1.5; }
-
   .chip-row { display: flex; gap: 8px; margin: 12px 0; }
-  .chip {
-    flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(148,197,255,0.18);
-    border-radius: 15px; padding: 10px 6px; text-align: center;
-    box-shadow: inset 0 0 14px rgba(92,200,255,0.06);
-  }
+  .chip { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(148,197,255,0.18); border-radius: 15px; padding: 10px 6px; text-align: center; }
   .chip b { display: block; font-size: 19px; margin-bottom: 2px; font-weight: 900; }
   .chip span { font-size: 10.5px; color: var(--muted); }
-
-  .admin-banner {
-    background: rgba(255, 171, 46, 0.14);
-    border: 1px solid rgba(255, 171, 46, 0.5);
-    color: #ffd58a;
-    border-radius: 14px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px;
-    line-height: 1.45;
-    box-shadow: 0 0 18px rgba(255,171,46,0.16);
-  }
+  .admin-banner { background: rgba(255, 171, 46, 0.14); border: 1px solid rgba(255, 171, 46, 0.5); color: #ffd58a; border-radius: 14px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; line-height: 1.45; }
   .season-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .season-card {
-    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(148,197,255,0.16);
-    border-radius: 14px; padding: 12px 10px; text-align: center;
-    color: var(--text); font-weight: 800; font-size: 13px;
-    font-family: inherit; cursor: pointer;
-  }
+  .season-card { background: rgba(255,255,255,0.05); border: 1.5px solid rgba(148,197,255,0.16); border-radius: 14px; padding: 12px 10px; text-align: center; color: var(--text); font-weight: 800; font-size: 13px; font-family: inherit; cursor: pointer; }
   .season-card .ico { font-size: 22px; display: block; margin-bottom: 4px; }
-  .season-card.active {
-    background: rgba(92, 200, 255, 0.18);
-    border-color: var(--blue);
-    box-shadow: 0 0 18px rgba(92, 200, 255, 0.38);
-  }
+  .season-card.active { background: rgba(92, 200, 255, 0.18); border-color: var(--blue); }
   .season-card.wide { grid-column: span 2; }
-
-  .field {
-    width: 100%; background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(148, 197, 255, 0.28);
-    border-radius: 12px; padding: 11px 12px; color: var(--text);
-    font-family: inherit; font-size: 14px; margin-top: 6px; outline: none;
-  }
-  .field:focus { border-color: var(--blue); box-shadow: 0 0 14px rgba(92,200,255,0.28); }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%) translateY(20px);
-    background: #101c3f; border: 1px solid rgba(92,200,255,0.65);
-    color: #fff; padding: 10px 16px; border-radius: 999px;
-    font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
-    transition: all .25s ease; z-index: 99; max-width: 90vw;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    box-shadow: 0 0 22px rgba(92,200,255,0.4);
-  }
+  .field { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(148, 197, 255, 0.28); border-radius: 12px; padding: 11px 12px; color: var(--text); font-family: inherit; font-size: 14px; margin-top: 6px; outline: none; }
+  .field:focus { border-color: var(--blue); }
+  .toast { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%) translateY(20px); background: #101c3f; border: 1px solid rgba(92,200,255,0.65); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 99; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
   .theory-text { font-size: 14.5px; line-height: 1.6; color: #dce6ff; user-select: text; -webkit-user-select: text; }
-  .theory-illustration {
-    margin: 10px 0 6px; background: linear-gradient(180deg, #0c1736, #10204a);
-    border: 1px solid rgba(92,200,255,0.32); border-radius: 14px; padding: 10px;
-    display: flex; justify-content: center;
-    box-shadow: inset 0 0 24px rgba(92,200,255,0.12);
-  }
-  .subtopic-card {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(148,197,255,0.14);
-    border-radius: 16px; padding: 14px; margin-bottom: 10px;
-  }
+  .theory-illustration { margin: 10px 0 6px; background: linear-gradient(180deg, #0c1736, #10204a); border: 1px solid rgba(92,200,255,0.32); border-radius: 14px; padding: 10px; display: flex; justify-content: center; }
+  .subtopic-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(148,197,255,0.14); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
   .subtopic-card h4 { font-size: 14.5px; margin-bottom: 6px; color: #fff; }
-  .explain-btn {
-    width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px;
-    background: rgba(92, 200, 255, 0.14); border: 1px solid rgba(92, 200, 255, 0.45);
-    color: #9fe0ff; font-weight: 800; font-size: 13px; font-family: inherit;
-    box-shadow: 0 0 14px rgba(92,200,255,0.16);
-  }
-
-  /* Новые элементы с неоном */
+  .explain-btn { width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(92, 200, 255, 0.14); border: 1px solid rgba(92, 200, 255, 0.45); color: #9fe0ff; font-weight: 800; font-size: 13px; font-family: inherit; }
   .goal-ring-wrap { display: flex; align-items: center; gap: 14px; }
-  .goal-ring {
-    width: 76px; height: 76px; flex-shrink: 0;
-    filter: drop-shadow(0 0 10px rgba(0, 255, 136, 0.45));
-  }
+  .goal-ring { width: 76px; height: 76px; flex-shrink: 0; filter: drop-shadow(0 0 10px rgba(0, 255, 136, 0.45)); }
   .q-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .tool-btn {
-    padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.24);
-    color: var(--text); font-family: inherit;
-  }
-  .tool-btn.active {
-    background: rgba(255, 225, 77, 0.18); border-color: var(--yellow); color: var(--yellow);
-    box-shadow: 0 0 14px rgba(255,225,77,0.35);
-  }
+  .tool-btn { padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.24); color: var(--text); font-family: inherit; }
+  .tool-btn.active { background: rgba(255, 225, 77, 0.18); border-color: var(--yellow); color: var(--yellow); }
   .timer-badge { font-variant-numeric: tabular-nums; }
-
   .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
   .heat-cell { aspect-ratio: 1; border-radius: 6px; background: rgba(255,255,255,0.07); }
-  .heat-cell.l1 { background: rgba(0,255,136,0.28); box-shadow: 0 0 6px rgba(0,255,136,0.25); }
-  .heat-cell.l2 { background: rgba(0,255,136,0.55); box-shadow: 0 0 8px rgba(0,255,136,0.4); }
-  .heat-cell.l3 { background: rgba(0,255,136,0.8); box-shadow: 0 0 10px rgba(0,255,136,0.55); }
-  .heat-cell.l4 { background: #00ff88; box-shadow: 0 0 14px #00ff88; }
+  .heat-cell.l1 { background: rgba(0,255,136,0.28); }
+  .heat-cell.l2 { background: rgba(0,255,136,0.55); }
+  .heat-cell.l3 { background: rgba(0,255,136,0.8); }
+  .heat-cell.l4 { background: #00ff88; }
   .heat-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--muted); }
   .heat-legend span.box { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
-
   .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ach-card {
-    background: rgba(255,255,255,0.045); border: 1px solid rgba(148,197,255,0.14);
-    border-radius: 16px; padding: 12px; text-align: center;
-  }
-  .ach-card.unlocked {
-    border-color: rgba(255,225,77,0.55);
-    background: rgba(255,225,77,0.1);
-    box-shadow: 0 0 18px rgba(255,225,77,0.22);
-  }
+  .ach-card { background: rgba(255,255,255,0.045); border: 1px solid rgba(148,197,255,0.14); border-radius: 16px; padding: 12px; text-align: center; }
+  .ach-card.unlocked { border-color: rgba(255,225,77,0.55); background: rgba(255,225,77,0.1); }
   .ach-ico { font-size: 26px; margin-bottom: 6px; }
   .ach-card b { display: block; font-size: 13px; margin-bottom: 2px; }
   .ach-card span { font-size: 11px; color: var(--muted); line-height: 1.3; display: block; }
   .ach-card.locked { opacity: 0.55; }
-
   .search-wrap { position: relative; margin-bottom: 10px; }
-  .search-input {
-    width: 100%; padding: 12px 14px; border-radius: 14px;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.28);
-    color: var(--text); font-family: inherit; font-size: 14px; outline: none;
-    box-shadow: inset 0 0 14px rgba(92,200,255,0.08);
-  }
-  .search-input:focus { border-color: var(--blue); box-shadow: 0 0 16px rgba(92,200,255,0.28); }
-
-  .banner-warn {
-    background: rgba(255,171,46,0.14); border: 1px solid rgba(255,171,46,0.52);
-    color: #ffd58a; border-radius: 14px; padding: 10px 12px;
-    font-size: 12.5px; line-height: 1.45; margin-bottom: 12px;
-    display: flex; align-items: center; gap: 8px;
-    box-shadow: 0 0 18px rgba(255,171,46,0.18);
-  }
-
-  .avg-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13.5px; }
-  .avg-bar { flex: 1; height: 8px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
-  .avg-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--green)); box-shadow: 0 0 10px rgba(0,255,136,0.4); }
-
-  .prediction {
-    background: linear-gradient(135deg, rgba(0,255,136,0.14), rgba(92,200,255,0.12), rgba(166,107,255,0.12));
-    border: 1px solid rgba(0,255,136,0.42);
-    border-radius: 18px; padding: 16px; text-align: center;
-    box-shadow: 0 0 26px rgba(0,255,136,0.18);
-  }
-  .prediction .pct {
-    font-size: 36px; font-weight: 900; color: var(--green); line-height: 1;
-    text-shadow: 0 0 22px rgba(0,255,136,0.55);
-  }
-
-  .daily-q {
-    border-color: rgba(166, 107, 255, 0.52);
-    background: linear-gradient(135deg, rgba(166,107,255,0.14), rgba(92,200,255,0.08));
-    box-shadow: 0 10px 30px rgba(0,0,0,0.4), 0 0 24px rgba(166,107,255,0.2);
-  }
-
-  .marathon-counter {
-    font-size: 46px; font-weight: 900; text-align: center;
-    color: var(--green);
-    text-shadow: 0 0 26px rgba(0,255,136,0.65), 0 0 48px rgba(0,255,136,0.35);
-  }
+  .search-input { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.28); color: var(--text); font-family: inherit; font-size: 14px; outline: none; }
+  .banner-warn { background: rgba(255,171,46,0.14); border: 1px solid rgba(255,171,46,0.52); color: #ffd58a; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .prediction { background: linear-gradient(135deg, rgba(0,255,136,0.14), rgba(92,200,255,0.12)); border: 1px solid rgba(0,255,136,0.42); border-radius: 18px; padding: 16px; text-align: center; }
+  .prediction .pct { font-size: 36px; font-weight: 900; color: var(--green); line-height: 1; }
+  .daily-q { border-color: rgba(166, 107, 255, 0.52); background: linear-gradient(135deg, rgba(166,107,255,0.14), rgba(92,200,255,0.08)); }
+  .marathon-counter { font-size: 46px; font-weight: 900; text-align: center; color: var(--green); text-shadow: 0 0 26px rgba(0,255,136,0.65); }
+  .svg-wrap { display:flex; gap:14px; align-items:center; justify-content:center; }
 </style>
 </head>
 <body data-season="winter">
@@ -534,12 +225,11 @@
 <div class="toast" id="toast"></div>
 
 <div class="app">
-
   <!-- 1. СЕГОДНЯ -->
   <div class="screen active" id="s-today">
     <div class="top">
       <h1>Привет 👋</h1>
-      <span class="pill">14 дн. до экзамена</span>
+      <span class="pill" id="daysPill">— дн. до экзамена</span>
     </div>
 
     <div class="card hero">
@@ -554,48 +244,25 @@
           <path d="M230 182 Q194 146 154 128 Q172 155 188 182 Z" fill="#dbeafe" opacity="0.95"/>
           <path d="M20 182 Q50 158 82 142 Q70 162 60 182 Z" fill="#f8fafc" opacity="0.78"/>
           <path d="M214 182 Q184 158 150 142 Q162 162 174 182 Z" fill="#f8fafc" opacity="0.78"/>
-          <circle cx="40" cy="36" r="2" fill="#fff" opacity="0.9"/>
-          <circle cx="72" cy="22" r="1.5" fill="#fff" opacity="0.7"/>
-          <circle cx="112" cy="30" r="2" fill="#fff" opacity="0.8"/>
         </g>
         <g class="s-g s-spring">
           <path d="M4 182 Q38 146 78 128 Q60 155 46 182 Z" fill="#15803d"/>
           <path d="M230 182 Q194 146 154 128 Q172 155 188 182 Z" fill="#15803d"/>
-          <path d="M10 120 Q45 95 74 74" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-          <path d="M34 102 Q50 86 58 96" stroke="#92400e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
           <circle cx="74" cy="74" r="7" fill="#f472b6"/>
           <circle cx="62" cy="82" r="6" fill="#fbcfe8"/>
-          <circle cx="58" cy="96" r="5" fill="#f9a8d4"/>
           <circle cx="45" cy="92" r="6" fill="#fce7f3"/>
-          <circle cx="30" cy="108" r="5" fill="#f472b6"/>
-          <path d="M214 182 Q196 152 176 138" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="176" cy="136" r="5" fill="#fbbf24"/>
-          <ellipse cx="105" cy="34" rx="3" ry="5" fill="#fbcfe8" transform="rotate(25 105 34)"/>
         </g>
         <g class="s-g s-summer">
           <circle cx="196" cy="28" r="26" fill="#fde047" opacity="0.28"/>
           <circle cx="196" cy="28" r="14" fill="#fde047"/>
-          <g stroke="#fde047" stroke-width="2.5" stroke-linecap="round" opacity="0.9">
-            <line x1="196" y1="6" x2="196" y2="11"/><line x1="196" y1="45" x2="196" y2="50"/>
-            <line x1="174" y1="28" x2="179" y2="28"/><line x1="213" y1="28" x2="218" y2="28"/>
-            <line x1="180" y1="12" x2="184" y2="16"/><line x1="208" y1="40" x2="212" y2="44"/>
-          </g>
           <path d="M4 182 Q38 142 78 126 Q60 155 46 182 Z" fill="#16a34a"/>
           <path d="M230 182 Q194 142 154 126 Q172 155 188 182 Z" fill="#16a34a"/>
-          <path d="M18 182 Q48 156 80 140 Q68 162 56 182 Z" fill="#22c55e" opacity="0.8"/>
-          <path d="M216 182 Q186 156 152 140 Q164 162 178 182 Z" fill="#22c55e" opacity="0.8"/>
-          <circle cx="75" cy="55" r="2.5" fill="#fef08a" opacity="0.95"/>
         </g>
         <g class="s-g s-autumn">
           <path d="M4 182 Q38 148 78 130 Q60 155 46 182 Z" fill="#7c2d12"/>
           <path d="M230 182 Q194 148 154 130 Q172 155 188 182 Z" fill="#7c2d12"/>
           <circle cx="34" cy="166" r="10" fill="#ea580c"/><circle cx="50" cy="174" r="9" fill="#d97706"/>
-          <circle cx="64" cy="152" r="8" fill="#f59e0b"/><circle cx="44" cy="150" r="7" fill="#facc15"/>
           <circle cx="200" cy="166" r="10" fill="#ea580c"/><circle cx="184" cy="174" r="9" fill="#b45309"/>
-          <circle cx="170" cy="152" r="8" fill="#f59e0b"/><circle cx="190" cy="148" r="7" fill="#facc15"/>
-          <path d="M228 74 Q205 86 188 96" stroke="#92400e" stroke-width="3" stroke-linecap="round" fill="none"/>
-          <ellipse cx="188" cy="96" rx="7" ry="4" fill="#f97316" transform="rotate(-25 188 96)"/>
-          <ellipse cx="204" cy="84" rx="6" ry="3.5" fill="#facc15" transform="rotate(20 204 84)"/>
         </g>
         <polygon points="50,182 96,48 134,48 180,182" fill="url(#roadGrad)"/>
         <line x1="55" y1="182" x2="97" y2="48" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
@@ -621,9 +288,9 @@
       </svg>
 
       <h2>Прогресс подготовки</h2>
-      <div class="big">65%</div>
-      <div class="road-progress"><div class="road-fill" style="width:65%"></div></div>
-      <p style="font-size:13px;color:rgba(255,255,255,0.9)">🔥 Серия: 3 дня · ✅ 4 темы усвоено</p>
+      <div class="big" id="progressPct">0%</div>
+      <div class="road-progress"><div class="road-fill" id="progressBar" style="width:0%"></div></div>
+      <p style="font-size:13px;color:rgba(255,255,255,0.9)" id="progressSub">🔥 Серия: 0 · ✅ 0 тем усвоено</p>
     </div>
 
     <div class="card">
@@ -641,17 +308,17 @@
               <stop offset="100%" stop-color="#a66bff"/>
             </linearGradient>
           </defs>
-          <text id="goalNum" x="36" y="41" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">0/12</text>
+          <text id="goalNum" x="36" y="41" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">0/10</text>
         </svg>
         <div>
-          <p style="font-weight:900;font-size:16px" id="goalTitle">На сегодня: 12 вопросов</p>
+          <p style="font-weight:900;font-size:16px" id="goalTitle">На сегодня: 10 вопросов</p>
           <p class="muted" id="goalSub">Отвечай на вопросы — кольцо заполнится.</p>
         </div>
       </div>
     </div>
 
-    <div class="banner-warn">
-      ⚠️ <div>Ты не занимался <b>2 дня</b>. Давай наверстаем — начни с короткой сессии.</div>
+    <div id="missBanner" class="banner-warn" style="display:none">
+      ⚠️ <div>Ты пропустил занятия. Норма пересчитана — давай наверстаем!</div>
     </div>
 
     <div class="card daily-q">
@@ -662,32 +329,31 @@
 
     <div class="chip-row">
       <div class="chip"><b class="blue" id="todayQuestions">0</b><span>вопросов сегодня</span></div>
-      <div class="chip"><b class="green">8/10</b><span>вчерашний тест</span></div>
-      <div class="chip"><b class="orange">2</b><span>слабая тема</span></div>
+      <div class="chip"><b class="green" id="streakChip">0</b><span>дней подряд</span></div>
+      <div class="chip"><b class="orange" id="weakCountChip">0</b><span>слабых тем</span></div>
     </div>
 
     <div class="card">
-      <h2>🎯 Новая тема</h2>
-      <p style="font-size:18px;font-weight:900">Дорожные знаки</p>
-      <p class="muted">Теория + 10 вопросов · ~15 мин</p>
-      <button class="btn btn-p" onclick="openTopic('signs')">▶ Начать занятие</button>
+      <h2>🎯 Следующая тема</h2>
+      <p style="font-size:18px;font-weight:900" id="nextTopicTitle">Дорожные знаки</p>
+      <p class="muted" id="nextTopicSub">Теория + тест по теме</p>
+      <button class="btn btn-p" id="nextTopicBtn" onclick="openNextTopic()">▶ Начать занятие</button>
     </div>
 
     <div class="card">
       <h2>🔁 Микс по пройденному</h2>
-      <p class="muted" style="margin-bottom:4px">10 вопросов · упор на твои ошибки</p>
-      <p style="font-size:13px;color:var(--blue);font-weight:800">3 из «Не усвоено» · 2 из банка ошибок</p>
+      <p class="muted" style="margin-bottom:4px">10 вопросов с упором на твои ошибки</p>
       <button class="btn btn-b" onclick="startMix()">▶ Начать микс</button>
       <button class="btn btn-s" onclick="startMarathon()">🏃 Марафон (пока не ошибёшься)</button>
     </div>
 
-    <div class="card" style="border-color:rgba(255,171,46,0.52)">
+    <div class="card" style="border-color:rgba(255,171,46,0.52)" id="weakCard">
       <h2 style="color:var(--orange)">⚠️ Слабая подтема</h2>
-      <p style="font-size:16px;font-weight:900" class="orange">Знак 3.1 «Въезд запрещён» — 4 ошибки</p>
-      <button class="btn btn-o" onclick="startTestForTopic('signs')">Прорешать сейчас</button>
+      <p style="font-size:16px;font-weight:900" class="orange" id="weakSubtopicText">Пока нет данных</p>
+      <button class="btn btn-o" id="weakSubtopicBtn" onclick="startWeakSubtopic()" style="display:none">Прорешать сейчас</button>
     </div>
 
-    <div class="card" id="proCardToday" style="background:linear-gradient(135deg,rgba(124,58,237,0.36),rgba(255,92,184,0.24));border-color:rgba(166,107,255,0.62);box-shadow:0 0 28px rgba(166,107,255,0.24)">
+    <div class="card" id="proCardToday" style="background:linear-gradient(135deg,rgba(124,58,237,0.36),rgba(255,92,184,0.24));border-color:rgba(166,107,255,0.62)">
       <h2 style="color:#d8b4fe">👑 PRO</h2>
       <p class="muted" id="proTodayText" style="color:rgba(255,255,255,0.9);margin-bottom:8px">Симуляция экзамена · ИИ без лимита · Расширенная аналитика</p>
       <button class="btn btn-pro" onclick="openPro()">Подробнее</button>
@@ -701,13 +367,13 @@
   <div class="screen" id="s-theory">
     <div class="top"><h1>📚 Теория</h1><span class="pill">9 тем</span></div>
     <div class="search-wrap">
-      <input class="search-input" id="theorySearch" placeholder="🔍 Поиск по темам и подтемам..." oninput="renderTheoryList()">
+      <input class="search-input" id="theorySearch" placeholder="🔍 Поиск по темам и терминам..." oninput="renderTheoryList()">
     </div>
     <div id="theoryList" class="card"></div>
     <button class="btn btn-s" onclick="go('s-today')">← Назад</button>
   </div>
 
-  <!-- 2.1. ВНУТРИ ТЕМЫ -->
+  <!-- 2.1 ТЕМА -->
   <div class="screen" id="s-topic">
     <div class="top">
       <h1 id="topicTitle">📖 Тема</h1>
@@ -723,39 +389,30 @@
       <span class="pill timer-badge" id="testTimer">⏱ 0с</span>
     </div>
     <div class="top" style="margin-top:-8px">
-      <span class="pill" id="testTopicPill">Дорожные знаки</span>
+      <span class="pill" id="testTopicPill">Тест</span>
     </div>
     <div class="card">
-      <div class="q-img-wrap">
-        <svg width="88" height="88" viewBox="0 0 100 100">
-          <polygon points="50,6 94,50 50,94 6,50" fill="#f8fafc"/>
-          <polygon points="50,15 85,50 50,85 15,50" fill="#ffe14d"/>
-        </svg>
-        <svg width="88" height="88" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="44" fill="#f8fafc"/>
-          <circle cx="50" cy="50" r="34" fill="#ffffff" stroke="#ff4d5e" stroke-width="12"/>
-          <text x="50" y="60" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">60</text>
-        </svg>
-      </div>
+      <div class="q-img-wrap" id="qImgWrap" style="display:none"></div>
       <p id="testQuestion" style="font-size:16px;font-weight:800;line-height:1.45"></p>
       <div class="q-tools">
         <button class="tool-btn" id="bookmarkBtn" onclick="toggleBookmark()">⭐ В закладки</button>
         <button class="tool-btn" onclick="openNote()">📝 Заметка</button>
-        <button class="tool-btn" onclick="openReport()">⚠ Ошибка в вопросе</button>
+        <button class="tool-btn" onclick="openReport()">⚠ Ошибка</button>
       </div>
     </div>
     <div id="testOptions"></div>
-    <div id="testExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09);box-shadow:0 0 20px rgba(0,255,136,0.18)">
+    <div id="testExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09)">
       <h2 style="color:var(--green)">✅ Пояснение</h2>
       <p id="testExplanationText" style="font-size:14px;line-height:1.5;color:#c8ffe4"></p>
+      <button class="explain-btn" onclick="explainCurrentQuestion()">💡 Объяснить проще</button>
     </div>
     <button id="testNextBtn" class="btn btn-p" style="display:none;margin-top:10px" onclick="nextTestQuestion()">Следующий вопрос →</button>
     <button class="btn btn-s" style="margin-top:10px" onclick="stopTimer();go('s-today')">← Выйти</button>
   </div>
 
-  <!-- 3.1. РЕЗУЛЬТАТ -->
+  <!-- 3.1 РЕЗУЛЬТАТ -->
   <div class="screen" id="s-result">
-    <div class="top"><h1>Результат</h1><span class="pill" id="resultTopicPill">Дорожные знаки</span></div>
+    <div class="top"><h1>Результат</h1><span class="pill" id="resultTopicPill">Тест</span></div>
     <div id="resultCard" class="card"></div>
     <button class="btn btn-b" onclick="shareResult()">📤 Поделиться результатом</button>
     <button class="btn btn-p" onclick="retryTest()">🔄 Пересдать (другие вопросы)</button>
@@ -764,14 +421,12 @@
 
   <!-- 4. МИКС -->
   <div class="screen" id="s-mix">
-    <div class="top"><h1>🔁 Микс</h1><span class="pill" id="mixPill">1 / 3</span></div>
-    <div class="card" style="border-color:rgba(166,107,255,0.55);background:rgba(166,107,255,0.1);box-shadow:0 0 22px rgba(166,107,255,0.18)">
-      <h2 style="color:#d0b3ff">Вопрос подобран по ошибкам</h2>
-      <p class="muted" id="mixMeta">Вес: высокий · ошибался 3 раза · Тема: Обгон</p>
+    <div class="top"><h1>🔁 Микс</h1><span class="pill" id="mixPill">1 / 10</span></div>
+    <div class="card" style="border-color:rgba(166,107,255,0.55);background:rgba(166,107,255,0.1)">
+      <h2 style="color:#d0b3ff">Подбор по твоим ошибкам</h2>
+      <p class="muted" id="mixMeta"></p>
     </div>
-    <div class="card">
-      <p id="mixQuestion" style="font-size:16px;font-weight:800"></p>
-    </div>
+    <div class="card"><p id="mixQuestion" style="font-size:16px;font-weight:800"></p></div>
     <div id="mixOptions"></div>
     <div id="mixExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09)">
       <h2 style="color:var(--green)">✅ Пояснение</h2>
@@ -781,16 +436,14 @@
     <button class="btn btn-s" style="margin-top:10px" onclick="go('s-today')">← Выйти</button>
   </div>
 
-  <!-- 4.1. МАРАФОН -->
+  <!-- 4.1 МАРАФОН -->
   <div class="screen" id="s-marathon">
     <div class="top"><h1>🏃 Марафон</h1><span class="pill" id="marathonBest">Рекорд: 0</span></div>
-    <div class="card" style="text-align:center;border-color:rgba(0,255,136,0.5);background:rgba(0,255,136,0.08);box-shadow:0 0 24px rgba(0,255,136,0.2)">
+    <div class="card" style="text-align:center;border-color:rgba(0,255,136,0.5);background:rgba(0,255,136,0.08)">
       <h2 style="justify-content:center">Правильных подряд</h2>
       <div class="marathon-counter" id="marathonCounter">0</div>
     </div>
-    <div class="card">
-      <p id="marathonQuestion" style="font-size:16px;font-weight:800"></p>
-    </div>
+    <div class="card"><p id="marathonQuestion" style="font-size:16px;font-weight:800"></p></div>
     <div id="marathonOptions"></div>
     <div id="marathonExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09)">
       <h2 style="color:var(--green)">✅ Пояснение</h2>
@@ -802,156 +455,72 @@
 
   <!-- 5. СТАТИСТИКА -->
   <div class="screen" id="s-stats">
-    <div class="top"><h1>📊 Статистика</h1><span class="pill">за всё время</span></div>
-
+    <div class="top"><h1>📊 Статистика</h1><span class="pill" id="statsPill">за всё время</span></div>
     <div class="card">
       <h2>Усвоение тем</h2>
-      <p class="muted" style="line-height:2">
-        <span class="green" style="font-weight:800">● Усвоено:</span> 4 темы<br>
-        <span class="orange" style="font-weight:800">● Не усвоено:</span> 2 темы<br>
-        <span class="blue" style="font-weight:800">● Изучается:</span> 1 тема<br>
-        <span style="font-weight:800">○ Не начато:</span> 2 темы
-      </p>
+      <p class="muted" style="line-height:2" id="masterySummary"></p>
     </div>
-
     <div class="card">
       <h2>🎯 Слабые подтемы</h2>
-      <p class="muted" style="line-height:1.9">
-        • <span class="orange" style="font-weight:800">знак 3.1 «Въезд запрещён»</span> — 4 ошибки<br>
-        • <span class="orange" style="font-weight:800">перекрёсток равнозначных</span> — 3 ошибки<br>
-        • <span class="orange" style="font-weight:800">обгон на подъёме</span> — 2 ошибки
-      </p>
-      <button class="btn btn-o" onclick="startTestForTopic('signs')">Прорешать все</button>
+      <div id="weakSubtopicsList"></div>
+      <button class="btn btn-o" id="weakSubtopicsBtn" onclick="startWeakestSubtopic()" style="display:none">Прорешать слабейшую</button>
       <button class="btn btn-b" onclick="startMix()">Микс по слабым</button>
     </div>
-
     <div class="card">
       <h2>📕 Работа над ошибками</h2>
       <div id="wrongList"></div>
       <button class="btn btn-o" onclick="startWrongOnly()">Прорешать только ошибки</button>
     </div>
-
     <div class="card">
       <h2>⏱ Среднее время ответа</h2>
-      <div class="stat-row"><span style="width:110px">Знаки</span><div class="stat-bar"><div style="width:62%;height:100%;background:var(--blue);border-radius:999px;box-shadow:0 0 10px var(--blue)"></div></div><span class="muted">9с</span></div>
-      <div class="stat-row"><span style="width:110px">Перекрёстки</span><div class="stat-bar"><div style="width:84%;height:100%;background:var(--orange);border-radius:999px;box-shadow:0 0 10px var(--orange)"></div></div><span class="muted">14с</span></div>
-      <div class="stat-row"><span style="width:110px">Обгон</span><div class="stat-bar"><div style="width:95%;height:100%;background:var(--red);border-radius:999px;box-shadow:0 0 10px var(--red)"></div></div><span class="muted">18с</span></div>
+      <div id="avgTimeList"></div>
     </div>
-
-    <div class="card">
-      <h2>📈 Ты vs среднее</h2>
-      <div class="avg-row"><span style="width:110px">Знаки</span><div class="avg-bar"><div class="avg-fill" style="width:82%"></div></div><span class="green" style="font-weight:800">82%</span></div>
-      <div class="avg-row"><span style="width:110px">Перекрёстки</span><div class="avg-bar"><div class="avg-fill" style="width:61%"></div></div><span class="orange" style="font-weight:800">61%</span></div>
-      <p class="muted" style="margin-top:6px">Средний пользователь: 74% по знакам, 68% по перекрёсткам.</p>
-    </div>
-
     <div class="prediction">
       <h2 style="justify-content:center;color:var(--muted)">Прогноз готовности</h2>
-      <div class="pct">78%</div>
-      <p class="muted" style="margin-top:6px">Слабое место — перекрёстки. Подтяни до 85% — шансы сдать высокие.</p>
+      <div class="pct" id="forecastPct">0%</div>
+      <p class="muted" style="margin-top:6px" id="forecastText">Ответь на несколько вопросов для расчёта.</p>
     </div>
-
-    <button class="btn btn-s" style="margin-top:12px" onclick="go('s-calendar')">📅 Календарь активности</button>
-    <button class="btn btn-s" onclick="go('s-achievements')">🏆 Достижения</button>
+    <button class="btn btn-s" style="margin-top:12px" onclick="openCalendar()">📅 Календарь активности</button>
+    <button class="btn btn-s" onclick="openAchievements()">🏆 Достижения</button>
   </div>
 
   <!-- 6. ЕЩЁ -->
   <div class="screen" id="s-more">
     <div class="top"><h1>⚙️ Ещё</h1></div>
-
-    <div class="card" id="proCardMore" style="background:linear-gradient(135deg,rgba(124,58,237,0.36),rgba(255,92,184,0.24));border-color:rgba(166,107,255,0.62);box-shadow:0 0 26px rgba(166,107,255,0.22)">
-      <h2 style="color:#d8b4fe">👑 Pro-доступ</h2>
+    <div class="card">
+      <h2>👑 Pro-доступ</h2>
       <p id="proStatusText" style="font-weight:900;font-size:17px">Статус: FREE</p>
-      <p class="muted" style="color:rgba(255,255,255,0.85)">Симуляция экзамена, ИИ без лимита, расширенная аналитика. Pro выдаётся вручную администратором.</p>
+      <p class="muted">Симуляция экзамена, ИИ без лимита, расширенная аналитика.</p>
       <button class="btn btn-pro" onclick="openPro()">Подробнее о Pro</button>
     </div>
-
     <div class="card">
       <h2>📌 Мои закладки</h2>
       <div id="bookmarksList"></div>
-      <button class="btn btn-s" onclick="go('s-bookmarks')">Открыть все закладки</button>
+      <button class="btn btn-s" onclick="openBookmarks()">Открыть все закладки</button>
     </div>
-
     <div class="card">
       <h2>Настройки</h2>
-      <p class="muted" style="line-height:1.9">
-        🕐 Уведомления: <b>Утро, Вечер</b><br>
-        📅 Экзамен: <b>25.12.2026</b><br>
-        🎨 Оформление: <b id="seasonUserLabel">Зима (глобально)</b>
-      </p>
-      <button class="btn btn-s" style="margin-top:8px" onclick="openSettings()">Изменить настройки</button>
+      <p class="muted" style="line-height:1.9" id="settingsSummary"></p>
+      <button class="btn btn-s" style="margin-top:8px" onclick="openSettings()">Изменить дату экзамена</button>
       <button class="btn btn-s" style="margin-top:8px" onclick="openAdmin()">🛠 Панель администратора (демо)</button>
     </div>
-
     <div class="card">
       <h2>📄 Документы и источники</h2>
       <button class="btn btn-s" style="margin-top:4px" onclick="openDoc('terms')">Пользовательское соглашение</button>
       <button class="btn btn-s" onclick="openDoc('privacy')">Политика конфиденциальности</button>
       <button class="btn btn-s" onclick="openDoc('offer')">Оферта</button>
-      <button class="btn btn-s" onclick="openDoc('sources')">Источники и лицензии картинок</button>
+      <button class="btn btn-s" onclick="openDoc('sources')">Источники и лицензии</button>
     </div>
-
     <div class="card">
-      <h2>📤 Данные и обратная связь</h2>
-      <button class="btn btn-s" onclick="exportData()">📥 Экспортировать мои данные</button>
-      <button class="btn btn-s" onclick="openFeedback()">✉️ Написать администратору</button>
+      <h2>📤 Данные</h2>
+      <button class="btn btn-s" onclick="exportData()">📥 Экспортировать прогресс (JSON)</button>
+      <button class="btn btn-s" onclick="openImportData()">📤 Импортировать прогресс</button>
     </div>
-
     <div class="card" style="border-color:rgba(255,77,94,0.5)">
-      <h2 style="color:var(--red)">Данные</h2>
-      <button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="openDeleteConfirm()">🗑 Удалить все мои данные (/delete)</button>
+      <h2 style="color:var(--red)">Сброс</h2>
+      <button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="openDeleteConfirm()">🗑 Удалить весь прогресс (/delete)</button>
     </div>
-
     <p class="legal">⚠️ Неофициальный учебный бот. Не связан с ГАИ МВД РБ, ADrive или «Новым поворотом». Материалы носят справочный характер и не гарантируют сдачу экзамена.</p>
-  </div>
-
-  <!-- 6.1. ЗАКЛАДКИ -->
-  <div class="screen" id="s-bookmarks">
-    <div class="top">
-      <h1>📌 Закладки</h1>
-      <button class="btn btn-s btn-sm" onclick="go('s-more')">← Назад</button>
-    </div>
-    <div id="bookmarksFullList"></div>
-  </div>
-
-  <!-- 6.2. КАЛЕНДАРЬ -->
-  <div class="screen" id="s-calendar">
-    <div class="top">
-      <h1>📅 Активность</h1>
-      <button class="btn btn-s btn-sm" onclick="go('s-stats')">← Назад</button>
-    </div>
-    <div class="card">
-      <h2>Последние 5 недель</h2>
-      <div class="heatmap" id="heatmap"></div>
-      <div class="heat-legend">
-        <span class="box" style="background:rgba(255,255,255,0.07)"></span>0
-        <span class="box" style="background:rgba(0,255,136,0.28)"></span>1–3
-        <span class="box" style="background:rgba(0,255,136,0.55)"></span>4–7
-        <span class="box" style="background:rgba(0,255,136,0.8)"></span>8–11
-        <span class="box" style="background:#00ff88"></span>12+
-      </div>
-    </div>
-    <div class="card">
-      <h2>Итоги</h2>
-      <p class="muted" style="line-height:1.9">
-        🔥 Текущая серия: <b class="green">3 дня</b><br>
-        🏆 Лучшая серия: <b>7 дней</b><br>
-        ✅ Активных дней за месяц: <b>18</b><br>
-        📈 Пропущено: <b class="orange">2 дня</b>
-      </p>
-    </div>
-  </div>
-
-  <!-- 6.3. ДОСТИЖЕНИЯ -->
-  <div class="screen" id="s-achievements">
-    <div class="top">
-      <h1>🏆 Достижения</h1>
-      <button class="btn btn-s btn-sm" onclick="go('s-stats')">← Назад</button>
-    </div>
-    <div class="card">
-      <h2>Открыто 6 из 12</h2>
-      <div class="ach-grid" id="achGrid"></div>
-    </div>
   </div>
 
   <!-- 7. АДМИН -->
@@ -961,10 +530,10 @@
       <button class="btn btn-s btn-sm" onclick="exitAdmin()">👁 Пользователь</button>
     </div>
     <div class="admin-banner">
-      🔒 <b>Только для администраторов.</b> Сейчас открыт демо-предпросмотр.
+      🔒 <b>Только для администратора.</b> Сейчас открыт демо-предпросмотр.
     </div>
     <div class="card">
-      <h2>🎨 Сезон оформления (для всех)</h2>
+      <h2>🎨 Сезон оформления</h2>
       <div class="season-grid">
         <button class="season-card" data-s="winter" onclick="setGlobalSeason('winter')"><span class="ico">❄️</span>Зима</button>
         <button class="season-card" data-s="spring" onclick="setGlobalSeason('spring')"><span class="ico">🌸</span>Весна</button>
@@ -975,19 +544,19 @@
     </div>
     <div class="card">
       <h2>🤖 Проверка актуальности ПДД</h2>
-      <p class="muted">ИИ сверит базу с <b>mvd.gov.by</b> и <b>pravo.by</b>.</p>
+      <p class="muted">ИИ сверит базу с mvd.gov.by и pravo.by (демо-режим).</p>
       <button class="btn btn-p" id="aiCheckBtn" onclick="runAICheck()">🔍 Проверить изменения</button>
       <div id="aiCheckResult" style="display:none;margin-top:10px;padding:10px;border-radius:12px;font-size:13px;line-height:1.5"></div>
     </div>
     <div class="card">
-      <h2>📢 Ручная рассылка всем</h2>
+      <h2>📢 Ручная рассылка</h2>
       <input class="field" id="broadcastInput" placeholder="Текст сообщения...">
       <button class="btn btn-b" onclick="sendBroadcast()">Отправить всем</button>
     </div>
     <div class="card">
       <h2>✉️ Личное сообщение</h2>
       <input class="field" id="dmUserInput" placeholder="Telegram ID или @username">
-      <input class="field" id="dmTextInput" placeholder="Текст сообщения..." style="margin-top:8px">
+      <input class="field" id="dmTextInput" placeholder="Текст..." style="margin-top:8px">
       <button class="btn btn-s" onclick="sendDM()">Отправить лично</button>
     </div>
     <div class="card">
@@ -1003,62 +572,348 @@
       </div>
     </div>
     <div class="card">
-      <h2>📈 Система (демо)</h2>
-      <p class="muted" style="line-height:1.8">
-        Пользователей: <b>128</b><br>
-        Активных сегодня: <b>43</b><br>
-        Pro-подписок: <b id="proCount">7</b><br>
-        Сезон: <b id="adminSeasonStatus">Зима</b>
-      </p>
+      <h2>📈 Состояние</h2>
+      <p class="muted" style="line-height:1.8" id="adminStats"></p>
     </div>
   </div>
 
   <!-- НАВИГАЦИЯ -->
   <div class="nav">
-    <button class="active" onclick="go('s-today',this)"><span class="i">🏠</span>Сегодня</button>
-    <button onclick="goTheory(this)"><span class="i">📚</span>Теория</button>
-    <button onclick="goTestFromNav(this)"><span class="i">✏️</span>Тест</button>
-    <button onclick="go('s-stats',this)"><span class="i">📊</span>Статистика</button>
-    <button onclick="go('s-more',this)"><span class="i">⚙️</span>Ещё</button>
+    <button class="active" data-nav="today" onclick="go('s-today',this)"><span class="i">🏠</span>Сегодня</button>
+    <button data-nav="theory" onclick="goTheory(this)"><span class="i">📚</span>Теория</button>
+    <button data-nav="test" onclick="goTestFromNav(this)"><span class="i">✏️</span>Тест</button>
+    <button data-nav="stats" onclick="go('s-stats',this)"><span class="i">📊</span>Статистика</button>
+    <button data-nav="more" onclick="go('s-more',this)"><span class="i">⚙️</span>Ещё</button>
   </div>
 
-  <button class="admin-fab" id="adminFab" onclick="toggleAdminView()">🛠 Админ (тест)</button>
+  <button class="admin-fab" id="adminFab" onclick="toggleAdminView()">🛠 Админ</button>
   <button class="ai-fab" onclick="openAI()">💡 ИИ</button>
 
-  <div class="sheet" id="sheet">
-    <div id="sheetContent"></div>
-  </div>
+  <div class="sheet" id="sheet"><div id="sheetContent"></div></div>
 </div>
 
 <script>
-/* ===== ГЛОБАЛЬНЫЕ ДАННЫЕ ===== */
-const SEASON_NAMES = { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" };
-let globalSeasonMode = "winter";
-let userPlan = "free";
-let currentView = "user";
+/* ================= TELEGRAM WEBAPP INIT ================= */
+const tg = window.Telegram?.WebApp;
+let tgUser = null;
+try {
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    if (tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+      try { tg.requestFullscreen(); } catch (e) {}
+    }
+    if (tg.setHeaderColor) tg.setHeaderColor('#060a1c');
+    if (tg.setBackgroundColor) tg.setBackgroundColor('#060a1c');
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    tgUser = tg.initDataUnsafe?.user || null;
+  }
+} catch (e) {}
 
-let dailyGoal = 12;
-let dailyDone = 0;
-let bookmarks = [];
-let notes = {};
-let wrongQuestions = [];
-let activity = {};
-let achievements = [
-  { id: 'first_test', title: 'Первый тест', desc: 'Сдать первый тест', ico: '🎯', unlocked: true },
-  { id: 'streak_3', title: '3 дня подряд', desc: 'Не пропускать 3 дня', ico: '🔥', unlocked: true },
-  { id: 'streak_7', title: 'Неделя', desc: '7 дней подряд', ico: '⚡', unlocked: false },
-  { id: 'no_mistakes', title: 'Без ошибок', desc: 'Тест на 10/10', ico: '💎', unlocked: true },
-  { id: 'signs_all', title: 'Знаток знаков', desc: 'Все знаки усвоены', ico: '🚸', unlocked: false },
-  { id: 'marathon_10', title: 'Марафонец', desc: '10 правильных подряд', ico: '🏃', unlocked: false },
-  { id: 'mix_master', title: 'Мастер микса', desc: 'Микс на 10/10', ico: '🔁', unlocked: true },
-  { id: 'week_5', title: 'Пять дней', desc: 'Заниматься 5 дней', ico: '📅', unlocked: true },
-  { id: 'hundred', title: '100 вопросов', desc: 'Ответить на 100 вопросов', ico: '💯', unlocked: true },
-  { id: 'bookmarker', title: 'Коллекционер', desc: '5 закладок', ico: '📌', unlocked: false },
-  { id: 'night_owl', title: 'Сова', desc: 'Заниматься после 23:00', ico: '🦉', unlocked: false },
-  { id: 'pro', title: 'Pro-пользователь', desc: 'Получить Pro', ico: '👑', unlocked: false }
+document.addEventListener('click', function onceFullscreen() {
+  try {
+    if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && !tg.isFullscreen) {
+      tg.requestFullscreen();
+    }
+  } catch (e) {}
+  document.removeEventListener('click', onceFullscreen);
+}, { once: true });
+
+function haptic(type = 'light') {
+  try {
+    if (tg?.HapticFeedback) {
+      if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+      else tg.HapticFeedback.impactOccurred(type);
+    }
+  } catch (e) {}
+}
+
+/* ================= STATE ================= */
+const STORAGE_KEY = 'pdd_rb_state_v1';
+const CLOUD_KEY = 'pdd_rb_state_v1';
+
+function defaultExamDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 14);
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultState() {
+  return {
+    examDate: defaultExamDate(),
+    seasonMode: 'winter',
+    plan: 'free',
+    dailyGoal: 10,
+    dailyDoneDate: '',
+    dailyDone: 0,
+    streak: 0,
+    bestStreak: 0,
+    lastActiveDate: '',
+    activity: {},          // 'YYYY-MM-DD': count
+    topicStatus: {},       // topicId -> 'not_started'|'learning'|'mastered'|'not_mastered'
+    qStats: {},            // qId -> { seen, correct, wrong, consec, lastCorrect, lastAt, avgMs }
+    wrongIds: [],          // question ids with errors
+    bookmarks: [],         // question ids
+    notes: {},             // qId -> text
+    sessions: [],          // last sessions summary
+    marathonBest: 0,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    readTopics: []         // topic ids opened
+  };
+}
+
+let S = defaultState();
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function daysLeft() {
+  const exam = new Date(S.examDate + 'T00:00:00');
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  return Math.max(0, Math.ceil((exam - now) / 86400000));
+}
+
+function loadStateLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      S = Object.assign(defaultState(), parsed);
+    }
+  } catch (e) {}
+  // Сброс дневного счётчика, если новый день
+  if (S.dailyDoneDate !== todayStr()) {
+    S.dailyDoneDate = todayStr();
+    S.dailyDone = 0;
+  }
+  if (!S.examDate) S.examDate = defaultExamDate();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) {}
+  try {
+    if (tg?.CloudStorage) {
+      const json = JSON.stringify(S);
+      if (json.length < 4000) {
+        tg.CloudStorage.setItem(CLOUD_KEY, json, () => {});
+      }
+    }
+  } catch (e) {}
+}
+
+async function loadStateCloud() {
+  return new Promise(resolve => {
+    if (!tg?.CloudStorage) return resolve();
+    try {
+      tg.CloudStorage.getItem(CLOUD_KEY, (err, val) => {
+        if (!err && val) {
+          try {
+            const parsed = JSON.parse(val);
+            const local = localStorage.getItem(STORAGE_KEY);
+            if (!local) {
+              S = Object.assign(defaultState(), parsed);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+            }
+          } catch (e) {}
+        }
+        resolve();
+      });
+    } catch (e) { resolve(); }
+  });
+}
+
+/* ================= ТЕОРИЯ ================= */
+const THEORY_DATA = [
+  {
+    id: 'terms', title: 'Термины и общие положения',
+    subtopics: [
+      { title: 'Обгон и опережение', text: '«Опережение» — движение ТС со скоростью, большей скорости попутного ТС. «Обгон» — опережение движущегося ТС, связанное с выездом на полосу (сторону проезжей части) встречного движения, и последующим возвращением на ранее занимаемую полосу. Обгон не связан с выездом на встречную — если объезжаешь стоящее ТС или велосипедиста с соблюдением бокового интервала (если полоса позволяет), это не обгон.' },
+      { title: 'Остановка и стоянка', text: '«Остановка» — преднамеренное прекращение движения ТС на время до 5 минут, а также на большее, если это необходимо для посадки/высадки пассажиров либо загрузки/разгрузки. «Стоянка» — преднамеренное прекращение движения на время более 5 минут по причинам, не связанным с посадкой/высадкой или погрузкой.' },
+      { title: 'Преимущество и «уступить дорогу»', text: '«Преимущество (приоритет)» — право на первоочередное движение в намеченном направлении по отношению к другим участникам. «Уступить дорогу (не иметь преимущества)» — не начинать, не возобновлять или не продолжать движение, если это может вынудить других участников, имеющих преимущество, изменить направление или скорость.' }
+    ]
+  },
+  {
+    id: 'rights', title: 'Права и обязанности участников',
+    subtopics: [
+      { title: 'Документы водителя', text: 'Водитель механического ТС обязан иметь при себе: водительское удостоверение, регистрационные документы на ТС, страховой полис обязательного страхования (если предусмотрено), а также документы на перевозимый груз при необходимости.' },
+      { title: 'Действия при ДТП', text: 'При ДТП водитель обязан: немедленно остановиться, включить аварийную световую сигнализацию и выставить знак аварийной остановки, принять меры к оказанию первой помощи пострадавшим, вызвать скорую/ГАИ, зафиксировать обстановку. Оставлять место ДТП запрещено (кроме разрешённых случаев оформления без ГАИ при отсутствии пострадавших).' },
+      { title: 'Обязанности пешеходов', text: 'Пешеходы должны двигаться по тротуарам и пешеходным дорожкам, а при их отсутствии — по обочинам. Пересекать проезжую часть по пешеходным переходам, а при их отсутствии — на перекрёстках по линии тротуаров, не создавая помех.' }
+    ]
+  },
+  {
+    id: 'signs', title: 'Дорожные знаки', illustration: 'signs',
+    subtopics: [
+      { title: 'Знаки приоритета', text: '2.1 «Главная дорога» — дорога с преимуществом проезда нерегулируемых перекрёстков. 2.4 «Уступите дорогу» — водитель обязан уступить ТС на пересекаемой дороге. 2.5 «Движение без остановки запрещено» — обязательна полная остановка перед стоп-линией/краем пересекаемой части.' },
+      { title: 'Запрещающие знаки', text: '3.1 «Въезд запрещён» («кирпич») запрещает въезд всех ТС в данном направлении (не запрещает движение навстречу). 3.2 «Движение запрещено» запрещает движение всех ТС в обоих направлениях. 3.20 «Обгон запрещён» — запрещает обгон всех ТС, кроме тихоходных. 3.24 «Ограничение максимальной скорости» — задаёт предел скорости с зоной действия до ближайшего перекрёстка/знака отмены.' },
+      { title: 'Предупреждающие и информационные', text: '1.23 «Дети» — участок вблизи детских учреждений. 5.1 «Автомагистраль» — дорога с ограничениями (запрещены остановка, разворот, задний ход, учебная езда). 5.3 «Дорога для автомобилей» — не автомагистраль, но похожий режим.' }
+    ]
+  },
+  {
+    id: 'markings', title: 'Дорожная разметка', illustration: 'markings',
+    subtopics: [
+      { title: 'Горизонтальная разметка', text: '1.1 (сплошная белая) разделяет транспортные потоки противоположных или попутных направлений и запрещает пересечение. 1.3 (двойная сплошная) — крайние линии. 1.5 (прерывистая) разрешает перестроение при манёвре. 1.4 (жёлтая сплошная у края) запрещает остановку и стоянку.' },
+      { title: 'Вертикальная и специальная', text: 'Вертикальная разметка (чёрно-белые полосы) обозначает опоры мостов, ограждения, торцы туннелей. 1.18 — стрелки разрешённых направлений по полосам.' }
+    ]
+  },
+  {
+    id: 'traffic', title: 'Светофоры и регулировщик', illustration: 'traffic',
+    subtopics: [
+      { title: 'Сигналы светофора', text: 'Красный — движение запрещено. Красный с жёлтым одновременно — движение запрещено, скоро будет зелёный. Жёлтый — запрещает движение, кроме случаев, когда водитель не может остановиться без резкого торможения. Мигающий жёлтый — разрешает движение, но требует внимания (нерегулируемый перекрёсток). Зелёный мигающий — разрешает движение и предупреждает о смене сигнала.' },
+      { title: 'Жесты регулировщика', text: 'Рука поднята вверх — движение всех ТС и пешеходов запрещено (внимание). Рука вытянута вперёд: со стороны груди водителям разрешён поворот направо (и пешеходам справа), со стороны спины — движение запрещено; с боков — можно ехать прямо или поворачивать направо. Две руки разведены в стороны или опущены — со стороны груди и спины можно ехать прямо, справа/слева — поворот направо.' }
+    ]
+  },
+  {
+    id: 'crossings', title: 'Проезд перекрёстков', illustration: 'crossings',
+    subtopics: [
+      { title: 'Равнозначные перекрёстки', text: 'На перекрёстке равнозначных дорог водитель обязан уступить дорогу ТС, приближающемуся справа («помеха справа»). Трамвай имеет преимущество перед безрельсовыми ТС при равных условиях, кроме случаев движения по второстепенной дороге.' },
+      { title: 'Нерегулируемые и регулируемые', text: 'На неравнозначном перекрёстке водитель на второстепенной дороге уступает всем ТС, движущимся по главной. При повороте налево или развороте уступаем встречным ТС и трамваю попутного направления. Запрещено выезжать на перекрёсток, если впереди затор, создающий препятствие для поперечного движения.' }
+    ]
+  },
+  {
+    id: 'maneuvers', title: 'Манёвры, остановка, стоянка',
+    subtopics: [
+      { title: 'Обгон и разворот', text: 'Обгон запрещён: на пешеходных переходах, на перекрёстках без преимущества, на ж/д переездах и ближе 100 м перед ними, на мостах, путепроводах, в тоннелях, на подъёмах и участках с ограниченной видимостью. Разворот запрещён на пешеходных переходах, в тоннелях, на мостах, на перекрёстках с ограниченной видимостью, на ж/д переездах.' },
+      { title: 'Остановка и стоянка', text: 'Остановка запрещена: на пешеходных переходах и ближе 5 м перед ними, на перекрёстках и ближе 30 м от них (вне крайней правой полосы), на мостах/путепроводах/тоннелях, на ж/д переездах и ближе 50 м, на полосе для маршрутных ТС. Стоянка вне населённых пунктов — только на площадках или за пределами проезжей части; при вынужденной остановке — в зоне видимости 50+ м.' },
+      { title: 'Скорость и дистанция', text: 'В населённом пункте — не более 60 км/ч, вне населённого — 90 км/ч, на автомагистрали — 110 км/ч (если нет знаков ограничения). Водитель обязан выбирать скорость с учётом видимости, интенсивности, состояния дороги (гололёд/дождь/туман — снижать).' }
+    ]
+  },
+  {
+    id: 'special', title: 'Особые условия движения',
+    subtopics: [
+      { title: 'Ж/д переезды и жилые зоны', text: 'На ж/д переезде запрещены: обгон, остановка, разворот, движение задним ходом. Перед переездом водитель обязан убедиться в отсутствии поезда. В жилой зоне скорость ограничена (обычно 20 км/ч, если знаками не задано иное), пешеходы имеют преимущество.' },
+      { title: 'Буксировка и автомагистраль', text: 'Гибкая сцепка — 4–6 м (с флажками), жёсткая — до 4 м, скорость при буксировке — не более 50 км/ч. На автомагистрали запрещены остановка вне площадок, разворот, задний ход, учебная езда, буксировка.' }
+    ]
+  },
+  {
+    id: 'other', title: 'Иные дисциплины',
+    subtopics: [
+      { title: 'Первая помощь при ДТП', text: 'При сильном артериальном кровотечении — наложить жгут выше раны (с фиксацией времени), при венозном — давящая повязка. Обеспечить проходимость дыхательных путей, при отсутствии дыхания — сердечно-лёгочная реанимация, вызвать скорую (103).' },
+      { title: 'Ответственность и техника', text: 'Управление в состоянии опьянения или отказ от освидетельствования — лишение прав и крупный штраф. Запрещено управлять ТС с неисправными тормозами, рулевым управлением, неработающими фарами в тёмное время. Шины должны соответствовать сезону и остаточной глубине протектора.' }
+    ]
+  }
 ];
 
-/* ===== СЕЗОНЫ ===== */
+/* ================= ВОПРОСЫ (60 подковыристых) ================= */
+const QUESTIONS = [
+  // TERMS (6)
+  { id:'t1', topic:'terms', subtopic:'Обгон', q:'Опережение движущегося грузовика, при котором вы не выезжали на встречную полосу, — это:', opts:['Обгон','Опережение','Перестроение','Разворот'], correct:1, exp:'Обгон всегда связан с выездом на встречную полосу (сторону встречного движения). Без выезда — это просто опережение (п. 2.2–2.3 ПДД РБ).', rule:'п. 2.2, 2.3' },
+  { id:'t2', topic:'terms', subtopic:'Остановка и стоянка', q:'Водитель остановился у магазина на 7 минут, чтобы выгрузить сумки. Это считается:', opts:['Стоянка','Остановка','Вынужденная остановка','Нарушение стоянки'], correct:1, exp:'Остановка — прекращение движения до 5 минут либо дольше, если это для погрузки/выгрузки или посадки/высадки пассажиров. Поэтому 7 минут для выгрузки — это остановка, а не стоянка (п. 2.39–2.40).', rule:'п. 2.39, 2.40' },
+  { id:'t3', topic:'terms', subtopic:'Уступить дорогу', q:'Что обязывает сделать требование «Уступить дорогу»?', opts:['Проехать первым','Подать звуковой сигнал','Не создавать помех и при необходимости остановиться','Ускориться'], correct:2, exp:'«Уступить дорогу» — не начинать, не возобновлять или не продолжать движение, если это вынудит других участников с преимуществом изменить направление или скорость (п. 2.75).', rule:'п. 2.75' },
+  { id:'t4', topic:'terms', subtopic:'Тёмное время суток', q:'Тёмное время суток — это период от:', opts:['22:00 до 06:00','Конца вечерних сумерек до начала утренних','Заката до рассвета по часам','20:00 до 08:00'], correct:1, exp:'По ПДД тёмное время суток — часть суток от конца вечерних сумерек до начала утренних сумерек (п. 2.47).', rule:'п. 2.47' },
+  { id:'t5', topic:'terms', subtopic:'Недостаточная видимость', q:'Недостаточная видимость — это:', opts:['Только ночь','Видимость менее 300 м в условиях тумана, дождя, снегопада','Видимость менее 100 м только в тоннеле','Плохое освещение дороги'], correct:1, exp:'Недостаточная видимость — видимость дороги в направлении движения менее 300 м в условиях тумана, дождя, снегопада и т.п. (п. 2.38).', rule:'п. 2.38' },
+  { id:'t6', topic:'terms', subtopic:'Преимущество', q:'Если водитель грузовика махнул рукой, пропуская вас, а по ПДД преимущество у него:', opts:['Можно ехать — он разрешил','Ехать нельзя, пока не убедитесь в безопасности','Нужно проехать быстро','Нужно включить аварийку'], correct:1, exp:'Отказ от преимущества не должен вводить в заблуждение. Уступая, водитель не должен создавать аварийную ситуацию; уступающий не должен совершать резких манёвров (п. 2.74, 2.76).', rule:'п. 2.74, 2.76' },
+
+  // RIGHTS (6)
+  { id:'r1', topic:'rights', subtopic:'Документы', q:'Что из перечисленного водитель обязан иметь при себе?', opts:['Только водительское удостоверение','Удостоверение, документы на ТС и страховку','Техпаспорт и справку от врача','Только страховку'], correct:1, exp:'Водитель обязан иметь при себе водительское удостоверение, регистрационные документы на ТС, страховой полис (п. 2.1 ПДД).', rule:'п. 2.1' },
+  { id:'r2', topic:'rights', subtopic:'ДТП', q:'Что НЕ обязан делать водитель сразу после ДТП с пострадавшими?', opts:['Остановиться','Включить аварийку и выставить знак','Сразу уехать, чтобы не мешать','Вызвать скорую и ГАИ'], correct:2, exp:'Оставлять место ДТП запрещено. Водитель обязан остановиться, включить аварийную сигнализацию, выставить знак, оказать помощь и вызвать службы (п. 2.5).', rule:'п. 2.5' },
+  { id:'r3', topic:'rights', subtopic:'ДТП', q:'Можно ли оформить ДТП без вызова ГАИ?', opts:['Всегда','Если нет пострадавших и оба водителя согласны с обстоятельствами','Никогда','Только ночью'], correct:1, exp:'ДТП без ГАИ оформляется, если нет пострадавших и водители согласны в оценке обстоятельств (европротокол), при наличии страховки (п. 2.6).', rule:'п. 2.6' },
+  { id:'r4', topic:'rights', subtopic:'Ремни безопасности', q:'Обязан ли пристёгиваться пассажир на заднем сиденье?', opts:['Нет, это необязательно','Да, если ремни предусмотрены конструкцией','Только на трассе','Только дети'], correct:1, exp:'Если ремни безопасности предусмотрены конструкцией ТС, пристёгиваться обязаны все пассажиры, включая задних (п. 2.4).', rule:'п. 2.4' },
+  { id:'r5', topic:'rights', subtopic:'Пешеходы', q:'Водитель обязан уступить пешеходам на нерегулируемом переходе?', opts:['Только если пешеход уже на середине','Да, если пешеход вступил на проезжую часть для перехода','Нет, главное — ТС','Только днём'], correct:1, exp:'Водитель обязан уступить пешеходам, вступившим на проезжую часть для перехода по обозначенному переходу (п. 2.15, 113).', rule:'п. 2.15, 113' },
+  { id:'r6', topic:'rights', subtopic:'Документы', q:'Можно ли передать руль лицу без прав?', opts:['Да, если он умеет водить','Нет, запрещено передавать управление лицу без права управления','Да, если вы рядом','Только во дворе'], correct:1, exp:'Передавать управление ТС лицу, не имеющему права управления, запрещено (п. 2.7, 19.22 КоАП).', rule:'п. 2.7' },
+
+  // SIGNS (10)
+  { id:'s1', topic:'signs', subtopic:'Приоритет 2.1', q:'Знак 2.1 «Главная дорога» даёт преимущество:', opts:['На всех перекрёстках, даже регулируемых светофором','Только на нерегулируемых перекрёстках','Только на равнозначных','Только зимой'], correct:1, exp:'2.1 даёт преимущество проезда нерегулируемых перекрёстков, а если светофор работает или есть регулировщик — едем по их сигналам (п. 5.1, 13.7).', rule:'п. 5.1' },
+  { id:'s2', topic:'signs', subtopic:'2.1 + 3.24', q:'Знаки 2.1 и 3.24 «60» на одной стойке означают:', opts:['Главная дорога и минимальная скорость 60','Главная дорога и ограничение максимальной скорости 60 км/ч','Конец главной дороги и скорость 60','Ограничение 60 только зимой'], correct:1, exp:'2.1 — главная дорога, 3.24 — максимальная скорость 60 км/ч; зона действия 3.24 — до ближайшего перекрёстка или знака отмены (п. 5.1, 5.3).', rule:'п. 5.1, 5.3' },
+  { id:'s3', topic:'signs', subtopic:'3.1 vs 3.2', q:'Какой знак запрещает движение всех ТС в обоих направлениях?', opts:['3.1 «Въезд запрещён»','3.2 «Движение запрещено»','3.3 «Движение механических ТС запрещено»','3.4 «Движение грузовых ТС запрещено»'], correct:1, exp:'3.1 («кирпич») запрещает только въезд в данном направлении. 3.2 запрещает движение всех ТС в обоих направлениях (п. 5.3).', rule:'п. 5.3' },
+  { id:'s4', topic:'signs', subtopic:'3.20 обгон', q:'Знак 3.20 «Обгон запрещён» запрещает обгон:', opts:['Всех ТС без исключений','Всех ТС, кроме тихоходных (до 30 км/ч) и гужевых','Только грузовиков','Только на перекрёстках'], correct:1, exp:'3.20 запрещает обгон всех ТС, кроме тихоходных (скорость менее 30 км/ч), гужевых и мопедов/мотоциклов без коляски, если нет иных запретов (п. 5.3).', rule:'п. 5.3' },
+  { id:'s5', topic:'signs', subtopic:'3.24 зона', q:'Если знак 3.24 «70» установлен без таблички, его зона действия заканчивается:', opts:['Сразу за знаком','Через 100 м','На ближайшем перекрёстке или знаке отмены','Через 500 м'], correct:2, exp:'Зона действия 3.24 по умолчанию распространяется до ближайшего перекрёстка (в населённом пункте), а вне его — до знака отмены ограничения или другого значения (п. 5.3).', rule:'п. 5.3' },
+  { id:'s6', topic:'signs', subtopic:'5.1 автомагистраль', q:'Что запрещено на автомагистрали (знак 5.1)?', opts:['Движение со скоростью 100 км/ч','Остановка вне площадок, разворот, задний ход, учебная езда','Движение грузовиков','Поворот направо на развязке'], correct:1, exp:'На автомагистрали запрещены остановка вне площадок, разворот, движение задним ходом, учебная езда, буксировка (п. 16.3).', rule:'п. 16.3' },
+  { id:'s7', topic:'signs', subtopic:'2.5 стоп', q:'Чем отличается знак 2.5 от 2.4?', opts:['Ничем','2.5 требует обязательной полной остановки, 2.4 — только уступить','2.5 только для грузовиков','2.4 важнее'], correct:1, exp:'2.5 «Движение без остановки запрещено» требует полной остановки перед стоп-линией/краем пересекаемой дороги. 2.4 «Уступите дорогу» — достаточно уступить, не обязательно останавливаться, если нет помех (п. 5.2).', rule:'п. 5.2' },
+  { id:'s8', topic:'signs', subtopic:'1.23 дети', q:'Какой знак предупреждает о возможном появлении детей на дороге?', opts:['1.23 «Дети»','5.19.1 переход','1.17 искусственная неровность','3.24 ограничение скорости'], correct:0, exp:'1.23 «Дети» — предупреждающий знак вблизи детских учреждений и площадок. Водитель должен снизить скорость и быть готовым остановиться (п. 5.1, 88).', rule:'п. 5.1, 88' },
+  { id:'s9', topic:'signs', subtopic:'3.27 остановка', q:'Знак 3.27 «Остановка запрещена» запрещает:', opts:['Только стоянку','Только остановку','Остановку и стоянку','Только парковку во дворе'], correct:2, exp:'3.27 запрещает и остановку, и стоянку. 3.28 запрещает только стоянку, остановка разрешена (п. 5.3).', rule:'п. 5.3' },
+  { id:'s10', topic:'signs', subtopic:'4.1.1 прямо', q:'Знак 4.1.1 «Движение прямо» разрешает:', opts:['Только прямо и направо','Только прямо','Прямо и разворот','Любые направления'], correct:1, exp:'4.1.1 предписывает движение только прямо. Поворот направо/налево и разворот запрещены (п. 5.4).', rule:'п. 5.4' },
+
+  // MARKINGS (6)
+  { id:'m1', topic:'markings', subtopic:'1.1 сплошная', q:'Можно ли пересечь сплошную линию разметки 1.1?', opts:['Да, если нет машин','Нет, запрещено (кроме экстренных случаев)','Да, на перекрёстке','Да, при обгоне тихоходного ТС'], correct:1, exp:'1.1 (сплошная белая) разделяет потоки и запрещает пересечение. Исключение — крайняя необходимость / аварийная ситуация.', rule:'п. 6.1, 7.1' },
+  { id:'m2', topic:'markings', subtopic:'1.5 прерывистая', q:'Разметка 1.5 (прерывистая) в пределах проезжей части разрешает:', opts:['Только движение прямо','Перестроение в пределах полос','Разворот','Движение задним ходом'], correct:1, exp:'1.5 разделяет потоки и разрешает перестроение при манёвре, не создавая помех (п. 7.1).', rule:'п. 7.1' },
+  { id:'m3', topic:'markings', subtopic:'1.4 жёлтая', q:'Жёлтая сплошная линия 1.4 у края проезжей части обозначает:', opts:['Запрет остановки/стоянки','Полосу для велосипедов','Границу моста','Место для парковки'], correct:0, exp:'1.4 (жёлтая сплошная у края) обозначает запрет остановки и стоянки (п. 7.1).', rule:'п. 7.1' },
+  { id:'m4', topic:'markings', subtopic:'Плохо видна разметка', q:'Разметка на перекрёстке плохо видна зимой. Как действовать при повороте направо?', opts:['Повернуть, если нет помех','Убедиться в отсутствии запрета (по знакам/правилам) и уступить','Остановиться и ждать','Подать звуковой сигнал'], correct:1, exp:'При отсутствии/нечитаемости разметки руководствуйтесь знаками и общими правилами манёвра (п. 7.2, 8.5). Уступайте всем, кому обязаны.', rule:'п. 7.2, 8.5' },
+  { id:'m5', topic:'markings', subtopic:'Стоп-линия', q:'Что означает разметка 1.12 (стоп-линия) перед перекрёстком?', opts:['Место для пешеходов','Место обязательной остановки при запрещающем сигнале/знаке 2.5','Конец полосы','Начало населённого пункта'], correct:1, exp:'1.12 указывает место, где водитель должен остановиться при запрещающем сигнале светофора или знаке 2.5 (п. 7.1, 13.7).', rule:'п. 7.1, 13.7' },
+  { id:'m6', topic:'markings', subtopic:'1.18 стрелки', q:'Разметка 1.18 в виде стрелок на полосе:', opts:['Указывает разрешённое направление движения по полосе','Разрешает обгон','Запрещает поворот','Обозначает парковку'], correct:0, exp:'1.18 показывает разрешённые направления по полосам. Нельзя менять полосу в зоне стрелок, если это нарушит предписание (п. 7.1, 8.4).', rule:'п. 7.1, 8.4' },
+
+  // TRAFFIC (7)
+  { id:'f1', topic:'traffic', subtopic:'Мигающий жёлтый', q:'Что означает мигающий жёлтый сигнал светофора?', opts:['Запрещает движение','Разрешает движение, но требует внимания','Требует остановиться','Разрешает только поворот направо'], correct:1, exp:'Мигающий жёлтый разрешает движение, но предупреждает о нерегулируемом перекрёстке/опасности — нужно руководствоваться знаками и разметкой (п. 36).', rule:'п. 36' },
+  { id:'f2', topic:'traffic', subtopic:'Жёлтый', q:'Вы приближаетесь к перекрёстку на жёлтый сигнал. Ваши действия?', opts:['Всегда ускориться','Остановиться, если можно сделать это без резкого торможения','Обязательно проехать','Подать сигнал и проехать'], correct:1, exp:'Жёлтый запрещает движение, кроме случаев, когда водитель не может остановиться без резкого торможения или остановка опасна (п. 36).', rule:'п. 36' },
+  { id:'f3', topic:'traffic', subtopic:'Красный+жёлтый', q:'Что означает одновременный красный и жёлтый сигнал?', opts:['Можно ехать','Движение запрещено, скоро включится зелёный','Только поворот направо','Светофор сломан'], correct:1, exp:'Красный с жёлтым одновременно запрещает движение и информирует о скором включении зелёного (п. 36).', rule:'п. 36' },
+  { id:'f4', topic:'traffic', subtopic:'Регулировщик рука вверх', q:'Регулировщик поднял руку вверх. Что это значит?', opts:['Можно ехать прямо','Движение всех ТС и пешеходов запрещено','Разрешён поворот направо','Только остановка маршрутных ТС'], correct:1, exp:'Поднятая вверх рука регулировщика — сигнал «внимание», движение всех ТС и пешеходов запрещено (п. 39).', rule:'п. 39' },
+  { id:'f5', topic:'traffic', subtopic:'Регулировщик вытянутая рука', q:'Регулировщик вытянул руку вперёд. Вы находитесь со стороны груди. Что можно?', opts:['Только прямо','Только направо','Прямо и налево','Движение запрещено'], correct:1, exp:'Со стороны груди вытянутая рука разрешает поворот направо (и пешеходам справа). Со стороны спины — запрет, с боков — прямо/направо (п. 39).', rule:'п. 39' },
+  { id:'f6', topic:'traffic', subtopic:'Регулировщик две руки', q:'Регулировщик развёл руки в стороны. Вы находитесь справа от него. Можно:', opts:['Только прямо','Поворот направо','Прямо и направо','Движение запрещено'], correct:1, exp:'При разведённых руках: со стороны груди и спины — только прямо, со стороны левого/правого бока — только направо (п. 39).', rule:'п. 39' },
+  { id:'f7', topic:'traffic', subtopic:'Реверсивный светофор', q:'Что означает красный Х-образный сигнал реверсивного светофора?', opts:['Выезд на полосу разрешён','Выезд на полосу запрещён','Полоса для автобусов','Конец дороги'], correct:1, exp:'Красный «Х» над реверсивной полосой запрещает движение по ней; зелёная стрелка — разрешает (п. 37).', rule:'п. 37' },
+
+  // CROSSINGS (8)
+  { id:'c1', topic:'crossings', subtopic:'Равнозначные', q:'На перекрёстке равнозначных дорог вы поворачиваете налево. Кто уступает?', opts:['Тот, кто справа','Тот, кто слева','Вы уступаете встречным и помехе справа','Никто'], correct:2, exp:'На равнозначном перекрёстке уступаем помехе справа, а при повороте налево — и встречным ТС, движущимся прямо или направо (п. 110, 111).', rule:'п. 110, 111' },
+  { id:'c2', topic:'crossings', subtopic:'Помеха справа', q:'Вы на равнозначном перекрёстке, справа приближается авто. Кто едет первым?', opts:['Вы','Авто справа','Кто быстрее','Тот, кто сигналит'], correct:1, exp:'На равнозначном перекрёстке преимущество у ТС, приближающегося справа («помеха справа») (п. 110).', rule:'п. 110' },
+  { id:'c3', topic:'crossings', subtopic:'Главная/второстепенная', q:'Вы выезжаете со второстепенной дороги на главную. Кому уступаете?', opts:['Только тем, кто поворачивает налево','Всем ТС на главной дороге','Никому','Только трамваю'], correct:1, exp:'Водитель на второстепенной дороге обязан уступить всем ТС, движущимся по главной в любом направлении (п. 109).', rule:'п. 109' },
+  { id:'c4', topic:'crossings', subtopic:'Трамвай', q:'На равнозначном перекрёстке вы на авто, слева трамвай. Кто имеет преимущество?', opts:['Вы','Трамвай','Кто первый въехал','Тот, кто справа'], correct:1, exp:'Трамвай имеет преимущество перед безрельсовыми ТС при равных условиях, если подъезжает с любой стороны, кроме случая, когда он выезжает со второстепенной (п. 111).', rule:'п. 111' },
+  { id:'c5', topic:'crossings', subtopic:'Поворот налево перед трамваем', q:'Вы поворачиваете налево, навстречу движется трамвай. Кто уступает?', opts:['Трамвай','Вы','Никто','Регулировщик'], correct:1, exp:'При повороте налево или развороте водитель обязан уступить встречным ТС, включая трамвай (п. 111).', rule:'п. 111' },
+  { id:'c6', topic:'crossings', subtopic:'Затор на перекрёстке', q:'Впереди затор, вы можете выехать на перекрёсток и встать. Действия?', opts:['Выехать на перекрёсток','Остаться перед стоп-линией/перекрёстком','Выехать и сигналить','Объехать по встречной'], correct:1, exp:'Запрещено выезжать на перекрёсток, если впереди затор, вынуждающий остановиться и создать препятствие для поперечного движения (п. 103, 110).', rule:'п. 103, 110' },
+  { id:'c7', topic:'crossings', subtopic:'Круговое', q:'На круговом перекрёстке с знаком 4.3 «Круговое движение» преимущество:', opts:['У тех, кто уже на круге','У тех, кто въезжает','У того, кто справа','У трамвая'], correct:0, exp:'При наличии знака 4.3 преимущество у ТС, уже движущихся по кругу; въезжающие уступают (если нет иных знаков приоритета) (п. 110).', rule:'п. 110' },
+  { id:'c8', topic:'crossings', subtopic:'Поворот направо', q:'Вы поворачиваете направо на перекрёстке с главной дороги. Уступаете пешеходам?', opts:['Нет, вы на главной','Да, если они переходят проезжую часть по переходу','Только если они уже на вашей полосе','Только днём'], correct:1, exp:'При повороте направо/налево водитель обязан уступить пешеходам, переходящим проезжую часть дороги, на которую он поворачивает (п. 113).', rule:'п. 113' },
+
+  // MANEUVERS (8)
+  { id:'v1', topic:'maneuvers', subtopic:'Обгон на подъёме', q:'Разрешён ли обгон на подъёме с ограниченной видимостью?', opts:['Да, если нет встречных','Нет, запрещён','Да, с сигналом','Только днём'], correct:1, exp:'Обгон запрещён в конце подъёма и на участках с ограниченной видимостью (п. 96 ПДД).', rule:'п. 96' },
+  { id:'v2', topic:'maneuvers', subtopic:'Обгон на переходе', q:'Можно ли обогнать ТС, которое остановилось перед пешеходным переходом, чтобы пропустить пешехода?', opts:['Да, если пешеход далеко','Нет, обгон на пешеходном переходе запрещён','Да, если нет знака','Только если авто стоит'], correct:1, exp:'Обгон на пешеходном переходе запрещён. Кроме того, выехать из-за остановившегося ТС опасно — пешеход может быть не виден (п. 96).', rule:'п. 96' },
+  { id:'v3', topic:'maneuvers', subtopic:'Обгон на перекрёстке', q:'Обгон на нерегулируемом перекрёстке неравнозначных дорог:', opts:['Разрешён всегда','Запрещён','Разрешён на главной','Разрешён днём'], correct:1, exp:'Обгон запрещён на перекрёстках (кроме случаев движения по главной дороге на неравнозначном перекрёстке) (п. 96).', rule:'п. 96' },
+  { id:'v4', topic:'maneuvers', subtopic:'Остановка на переходе', q:'Можно ли остановиться на пешеходном переходе?', opts:['Да, на 5 секунд','Нет, остановка запрещена','Да, если нет пешеходов','Только днём'], correct:1, exp:'Остановка запрещена на пешеходных переходах и ближе 5 м перед ними (п. 143).', rule:'п. 143' },
+  { id:'v5', topic:'maneuvers', subtopic:'Остановка у перекрёстка', q:'На каком расстоянии от перекрёстка запрещена остановка?', opts:['Ближе 5 м','Ближе 10 м','Ближе 30 м (вне крайней правой полосы)','Ближе 50 м'], correct:2, exp:'Остановка запрещена на перекрёстках и ближе 30 м от них, кроме остановки в крайней правой полосе перед перекрёстком (п. 143).', rule:'п. 143' },
+  { id:'v6', topic:'maneuvers', subtopic:'Разворот', q:'Где разворот запрещён?', opts:['На мостах, путепроводах, в тоннелях, на пешеходных переходах','Только в населённом пункте','Только на перекрёстках','Только при плохой видимости'], correct:0, exp:'Разворот запрещён на пешеходных переходах, в тоннелях, на мостах и путепроводах, на ж/д переездах, а также при видимости менее 100 м (п. 146).', rule:'п. 146' },
+  { id:'v7', topic:'maneuvers', subtopic:'Задний ход', q:'Где запрещено движение задним ходом?', opts:['Только на трассе','На перекрёстках, пешеходных переходах, мостах, в тоннелях','Только во дворе','Только ночью'], correct:1, exp:'Движение задним ходом запрещено на перекрёстках, пешеходных переходах, мостах, путепроводах, в тоннелях, на ж/д переездах (п. 145).', rule:'п. 145' },
+  { id:'v8', topic:'maneuvers', subtopic:'Скорость', q:'Максимальная скорость в населённом пункте по умолчанию:', opts:['50 км/ч','60 км/ч','70 км/ч','80 км/ч'], correct:1, exp:'В населённых пунктах максимальная скорость — 60 км/ч, если знаками не установлено иное (п. 87).', rule:'п. 87' },
+
+  // SPECIAL (6)
+  { id:'p1', topic:'special', subtopic:'Ж/д переезд', q:'Что запрещено на ж/д переезде?', opts:['Движение прямо','Обгон, остановка, разворот, задний ход','Только обгон','Только стоянка'], correct:1, exp:'На ж/д переезде запрещены обгон, остановка, стоянка, разворот, движение задним ходом (п. 96, 143, 145, 146).', rule:'п. 96, 143, 145' },
+  { id:'p2', topic:'special', subtopic:'Ж/д стоянка', q:'На каком расстоянии перед ж/д переездом запрещена стоянка?', opts:['10 м','30 м','50 м','100 м'], correct:2, exp:'Стоянка запрещена ближе 50 м перед ж/д переездом (п. 143).', rule:'п. 143' },
+  { id:'p3', topic:'special', subtopic:'Буксировка', q:'Максимальная скорость при буксировке механического ТС:', opts:['50 км/ч','60 км/ч','70 км/ч','90 км/ч'], correct:0, exp:'При буксировке скорость не должна превышать 50 км/ч (п. 87).', rule:'п. 87' },
+  { id:'p4', topic:'special', subtopic:'Гибкая сцепка', q:'Длина гибкой сцепки при буксировке:', opts:['2–3 м','4–6 м','10–15 м','Не ограничена'], correct:1, exp:'Длина гибкой сцепки — от 4 до 6 метров, с установкой флажков (п. 21.2).', rule:'п. 21.2' },
+  { id:'p5', topic:'special', subtopic:'Жилая зона', q:'В жилой зоне пешеходы:', opts:['Обязаны уступать авто','Имеют преимущество, но не должны создавать неоправданных помех','Не имеют преимущества','Могут ходить только по тротуарам'], correct:1, exp:'В жилой зоне пешеходы имеют преимущество перед ТС, но не должны создавать неоправданных помех (п. 120).', rule:'п. 120' },
+  { id:'p6', topic:'special', subtopic:'Туман', q:'Действия водителя в тумане (недостаточная видимость)?', opts:['Увеличить скорость','Включить ближний/противотуманные фары, снизить скорость, увеличить дистанцию','Включить дальний свет и ехать быстрее','Остановиться на полосе'], correct:1, exp:'В условиях недостаточной видимости нужно снизить скорость, увеличить дистанцию, включить ближний свет/противотуманные фары (п. 88, 164).', rule:'п. 88, 164' },
+
+  // OTHER (5)
+  { id:'o1', topic:'other', subtopic:'Первая помощь', q:'При артериальном кровотечении из раны конечности жгут накладывают:', opts:['Ниже раны','Выше раны с фиксацией времени','На саму рану','Только на шею'], correct:1, exp:'Артериальный жгут накладывают выше раны с фиксацией времени наложения; максимальное время обычно 1–1,5 ч (зависит от условий).', rule:'медицина' },
+  { id:'o2', topic:'other', subtopic:'Первая помощь', q:'Что делать в первую очередь при отсутствии дыхания у пострадавшего?', opts:['Дать воду','Начать сердечно-лёгочную реанимацию и вызвать скорую','Усадить','Оставить одного'], correct:1, exp:'При отсутствии дыхания — немедленно вызвать скорую (103) и начать СЛР (компрессии грудной клетки + искусственное дыхание, если возможно).', rule:'медицина' },
+  { id:'o3', topic:'other', subtopic:'Техника', q:'Можно ли управлять ТС, если не работает одна фара ближнего света?', opts:['Да, днём можно','Нет, запрещено в тёмное время и в условиях недостаточной видимости','Можно всегда','Можно на трассе'], correct:1, exp:'Запрещено управлять ТС при неисправных/негорящих фарах в тёмное время суток и в условиях недостаточной видимости (п. 2.3, перечень неисправностей).', rule:'п. 2.3' },
+  { id:'o4', topic:'other', subtopic:'Ответственность', q:'Отказ от медицинского освидетельствования на опьянение влечёт:', opts:['Только предупреждение','Лишение права управления и штраф','Только штраф','Ничего'], correct:1, exp:'Отказ от освидетельствования влечёт административную ответственность — лишение права управления и штраф (ст. 18.16 КоАП РБ).', rule:'ст. 18.16 КоАП' },
+  { id:'o5', topic:'other', subtopic:'Шины', q:'Какие шины запрещено использовать зимой (декабрь–февраль)?', opts:['Летние','Зимние','Всесезонные с маркировкой M+S','Шипованные'], correct:0, exp:'В зимний период запрещено использовать летние шины; остаточная глубина протектора зимних шин — не менее 4 мм (ПДД, приложение).', rule:'приложение ПДД' }
+];
+
+const Q_BY_ID = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+
+/* ================= AI EXPLAIN (локальный словарь) ================= */
+const GLOSSARY = [
+  { keys:['обгон'], title:'Обгон', text:'Опережение движущегося ТС, связанное с выездом на встречную полосу, и возвращение на свою полосу. Запрещён: на переходах, перекрёстках (кроме главной на неравнозначном), ж/д переездах и ближе 100 м, мостах, в тоннелях, на подъёмах с ограниченной видимостью (п. 2.3, 96).' },
+  { keys:['остановка'], title:'Остановка', text:'Прекращение движения до 5 минут (или дольше, если для посадки/высадки/погрузки). Запрещена: на переходах и ближе 5 м, перекрёстках и ближе 30 м вне крайней правой, мостах, в тоннелях, ж/д переездах и ближе 50 м (п. 2.39, 143).' },
+  { keys:['стоянка'], title:'Стоянка', text:'Прекращение движения более 5 минут по причинам, не связанным с посадкой/погрузкой. Вне населённых пунктов — только на площадках или за пределами проезжей части (п. 2.40, 144).' },
+  { keys:['уступить','уступи дорогу'], title:'«Уступить дорогу»', text:'Не начинать, не возобновлять или не продолжать движение, если это вынудит других участников с преимуществом изменить направление или скорость (п. 2.75).' },
+  { keys:['преимущество','приоритет'], title:'Преимущество', text:'Право на первоочередное движение в намеченном направлении по отношению к другим участникам (п. 2.74).' },
+  { keys:['2.1','главная дорога'], title:'Знак 2.1 «Главная дорога»', text:'Даёт преимущество проезда нерегулируемых перекрёстков. Если светофор работает или есть регулировщик — едем по их сигналам (п. 5.1).' },
+  { keys:['3.1','кирпич','въезд запрещён'], title:'Знак 3.1 «Въезд запрещён»', text:'Запрещает въезд всех ТС в данном направлении («кирпич»). Не запрещает движение навстречу (п. 5.3).' },
+  { keys:['3.2','движение запрещено'], title:'Знак 3.2 «Движение запрещено»', text:'Запрещает движение всех ТС в обоих направлениях (п. 5.3).' },
+  { keys:['3.24','ограничение скорости'], title:'Знак 3.24', text:'Ограничивает максимальную скорость. Зона действия — до ближайшего перекрёстка или знака отмены/другого значения (п. 5.3).' },
+  { keys:['3.20','обгон запрещён'], title:'Знак 3.20 «Обгон запрещён»', text:'Запрещает обгон всех ТС, кроме тихоходных (менее 30 км/ч), гужевых и двухколёсных без коляски (п. 5.3).' },
+  { keys:['регулировщик'], title:'Регулировщик', text:'Рука вверх — движение всех запрещено. Вытянутая рука: со стороны груди — направо, со спины — запрет, с боков — прямо/направо. Две руки в стороны: грудь/спина — прямо, бока — направо (п. 39).' },
+  { keys:['мигающий жёлтый','мигающий желтый'], title:'Мигающий жёлтый', text:'Разрешает движение, но требует внимания; перекрёсток нерегулируемый, руководствуемся знаками и разметкой (п. 36).' },
+  { keys:['1.1','сплошная'], title:'Разметка 1.1', text:'Сплошная белая линия — разделяет потоки, пересечение запрещено (п. 7.1).' },
+  { keys:['1.5','прерывистая'], title:'Разметка 1.5', text:'Прерывистая линия — разрешает перестроение при манёвре (п. 7.1).' },
+  { keys:['ж/д','переезд'], title:'Ж/д переезд', text:'Запрещены обгон, остановка, стоянка, разворот, задний ход. Стоянка запрещена ближе 50 м (п. 96, 143).' },
+  { keys:['буксировка'], title:'Буксировка', text:'Гибкая сцепка 4–6 м, жёсткая до 4 м, скорость не более 50 км/ч (п. 21, 87).' },
+  { keys:['туман','недостаточная видимость'], title:'Недостаточная видимость', text:'Видимость менее 300 м (туман, дождь, снег). Снизить скорость, увеличить дистанцию, включить ближний свет/противотуманные фары (п. 2.38, 88).' },
+  { keys:['населённом','населенном','60 км'], title:'Скорость в населённом пункте', text:'По умолчанию не более 60 км/ч, вне населённого — 90 км/ч, автомагистраль — 110 км/ч (п. 87).' }
+];
+
+function localExplain(text) {
+  const q = text.toLowerCase();
+  const found = GLOSSARY.find(g => g.keys.some(k => q.includes(k)));
+  if (found) return `<b>${found.title}</b><br>${found.text}`;
+  return `В локальном словаре нет точной статьи по запросу «${text}».<br><br>По ПДД РБ: проверьте определения в разделе «Термины и общие положения» или откройте соответствующую тему теории. Серверный ИИ с полным текстом ПДД подключим позже.`;
+}
+
+/* ================= СЕЗОНЫ ================= */
+const SEASON_NAMES = { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" };
 function detectSeason() {
   const m = new Date().getMonth();
   if (m === 11 || m <= 1) return "winter";
@@ -1067,23 +922,23 @@ function detectSeason() {
   return "autumn";
 }
 function resolveSeason(mode) { return mode === "auto" ? detectSeason() : mode; }
-function setGlobalSeason(mode) {
-  globalSeasonMode = mode;
-  const actual = resolveSeason(mode);
+function applySeason() {
+  const actual = resolveSeason(S.seasonMode || 'winter');
   document.body.dataset.season = actual;
   renderParticles(actual);
-  updateSeasonLabels(mode, actual);
-  showToast("Сезон для всех: " + SEASON_NAMES[actual] + (mode === "auto" ? " (авто)" : ""));
+  document.querySelectorAll('.season-card').forEach(btn => btn.classList.toggle('active', btn.dataset.s === S.seasonMode));
+  const lbl = document.getElementById('seasonUserLabel');
+  if (lbl) lbl.textContent = SEASON_NAMES[actual] + (S.seasonMode === 'auto' ? ' (авто)' : ' (глобально)');
 }
-function updateSeasonLabels(mode, actual) {
-  const userLbl = document.getElementById('seasonUserLabel');
-  if (userLbl) userLbl.textContent = SEASON_NAMES[actual] + (mode === 'auto' ? ' (авто)' : ' (глобально)');
-  const adminLbl = document.getElementById('adminSeasonStatus');
-  if (adminLbl) adminLbl.textContent = SEASON_NAMES[actual] + (mode === 'auto' ? ' (авто)' : '');
-  document.querySelectorAll('.season-card').forEach(btn => btn.classList.toggle('active', btn.dataset.s === mode));
+function setGlobalSeason(mode) {
+  S.seasonMode = mode;
+  saveState();
+  applySeason();
+  showToast("Сезон: " + SEASON_NAMES[resolveSeason(mode)]);
 }
 function renderParticles(season) {
   const layer = document.getElementById('seasonLayer');
+  if (!layer) return;
   layer.innerHTML = '';
   const count = season === 'winter' ? 34 : season === 'autumn' ? 24 : season === 'spring' ? 26 : 20;
   for (let i = 0; i < count; i++) {
@@ -1102,7 +957,6 @@ function renderParticles(season) {
       el.style.width = s + 'px'; el.style.height = (s * 0.7) + 'px';
       el.style.borderRadius = '60% 20% 60% 20%';
       el.style.background = ['#ff5cb8','#fbcfe8','#f9a8d4','#f472b6'][i % 4];
-      el.style.boxShadow = '0 0 10px rgba(244, 114, 182, 0.65)';
       el.style.animationDuration = (7 + Math.random() * 9) + 's';
     } else if (season === 'summer') {
       const s = 2.5 + Math.random() * 3.5;
@@ -1115,14 +969,13 @@ function renderParticles(season) {
       el.style.width = s + 'px'; el.style.height = (s * 0.6) + 'px';
       el.style.borderRadius = '0 70% 0 70%';
       el.style.background = ['#fb923c','#ff6b35','#ffe14d','#f97316'][i % 4];
-      el.style.boxShadow = '0 0 10px rgba(251, 146, 60, 0.65)';
       el.style.animationDuration = (6 + Math.random() * 8) + 's';
     }
     layer.appendChild(el);
   }
 }
 
-/* ===== UI ===== */
+/* ================= UI HELPERS ================= */
 function openSheet(title, bodyHtml, actionsHtml = "") {
   const c = document.getElementById('sheetContent');
   c.innerHTML = `<h3>${title}</h3><div class="doc-text">${bodyHtml}</div><div style="margin-top:14px">${actionsHtml}</div>
@@ -1130,7 +983,6 @@ function openSheet(title, bodyHtml, actionsHtml = "") {
   document.getElementById('sheet').classList.add('open');
 }
 function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
-
 let toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -1138,255 +990,169 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
-
 function go(id, btn) {
-  currentView = 'user';
-  const fab = document.getElementById('adminFab');
-  if (fab) { fab.textContent = '🛠 Админ (тест)'; fab.classList.remove('active'); }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   if (btn) {
     document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+  } else {
+    // сброс подсветки навигации если перешли по внутренней кнопке
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   }
   window.scrollTo(0, 0);
 }
 
-/* ===== ДОКУМЕНТЫ ===== */
-const DOCS = {
-  terms: `ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ
-
-1. Бот является неофициальным учебным тренажёром по ПДД РБ и не связан с ГАИ МВД РБ, ADrive или «Новым поворотом».
-2. Материалы предоставляются «как есть», без гарантий сдачи экзамена.
-3. Запрещено перепродавать контент, взламывать сервис и использовать его в коммерческих целях без разрешения.
-4. Администратор может обновлять условия; новая версия показывается при следующем входе.`,
-  privacy: `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
-
-Мы храним: Telegram ID, имя из Telegram, дату экзамена, ответы и статистику, настройки уведомлений.
-Цель: работа плана подготовки, статистики и напоминаний.
-Мы не передаём данные третьим лицам и не продаём их.
-Вы можете удалить все данные командой /delete или кнопкой в приложении.
-Контакт администратора: @your_admin.`,
-  offer: `ПУБЛИЧНАЯ ОФЕРТА
-
-Предмет: доступ к учебным материалам и функциям бота.
-Сейчас сервис бесплатный. Условия Pro появятся отдельным документом.
-Акцепт: нажатие «Принимаю» означает согласие с условиями.
-Ответственность: сервис не отвечает за результат экзамена и перерывы в работе.`,
-  sources: `ИСТОЧНИКИ И ЛИЦЕНЗИИ
-
-Текст ПДД РБ: Указ Президента № 551 с изм. № 295 (pravo.by, mvd.gov.by).
-Дорожные знаки: Wikimedia Commons (Public Domain / CC-BY-SA).
-Иллюстрации ситуаций: сгенерированы/нарисованы специально для проекта.
-Список авторов и лицензий ведётся в файле LICENSES.md.`
-};
-function openDoc(key) { openSheet("📄 Документ", DOCS[key] || "Текст недоступен"); }
-
-function openSettings() {
-  openSheet("⚙️ Настройки",
-    `Дата экзамена: <input class="field" id="setExamDate" value="25.12.2026">
-     <p class="muted" style="margin-top:8px">Уведомления: Утро (08–10), Вечер (18–21)</p>`,
-    `<button class="btn btn-p" onclick="saveSettings()">Сохранить</button>`);
+/* ================= ЛОГИКА ТЕМ И ПРОГРЕССА ================= */
+function getTopicStatus(topicId) {
+  return S.topicStatus[topicId] || 'not_started';
 }
-function saveSettings() { closeSheet(); showToast("Настройки сохранены (демо)"); }
-
-function openDeleteConfirm() {
-  openSheet("🗑 Удалить все данные?",
-    `Будут удалены: профиль, дата экзамена, статистика, ответы, настройки уведомлений.<br><br><b>Это необратимо.</b>`,
-    `<button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="confirmDelete()">🗑 Да, удалить всё</button>`);
+function masteredCount() {
+  return THEORY_DATA.filter(t => getTopicStatus(t.id) === 'mastered').length;
 }
-function confirmDelete() { closeSheet(); showToast("✅ Все данные удалены (демо)"); }
-
-function openPro() {
-  openSheet("👑 Pro-доступ",
-    `Что даёт Pro:<br>• Симуляция экзамена (10 вопросов с таймером)<br>• ИИ-объяснялка без лимита<br>• Объяснение по картинке<br>• Расширенная аналитика<br>• Без рекламы<br><br><b>Сейчас функционал Pro в разработке.</b>`,
-    `<button class="btn btn-pro" onclick="closeSheet();showToast('Оплата пока не подключена')">Оформить Pro (скоро)</button>`);
+function notMasteredCount() {
+  return THEORY_DATA.filter(t => getTopicStatus(t.id) === 'not_mastered').length;
 }
-
-function openAI() {
-  openSheet("💡 ИИ-объяснялка",
-    `Выдели слово или фразу в тексте/вопросе — ИИ объяснит в пределах ПДД РБ и укажет пункт. В тесте не подсказывает правильный ответ.<br><br><b>Пример:</b><br>«Знак 2.1 “Главная дорога” даёт преимущество проезда перекрёстков (п. 5.1 ПДД)».`);
+function overallProgressPct() {
+  if (!QUESTIONS.length) return 0;
+  const seen = Object.keys(S.qStats).length;
+  const correct = S.totalCorrect || 0;
+  const topicScore = masteredCount() / THEORY_DATA.length;
+  const qScore = Math.min(1, seen / QUESTIONS.length);
+  const accScore = S.totalAnswered ? (correct / S.totalAnswered) : 0;
+  return Math.round((topicScore * 40 + qScore * 30 + accScore * 30));
 }
-
-function openFeedback() {
-  openSheet("✉️ Написать администратору",
-    `<textarea class="field" id="feedbackText" rows="4" placeholder="Опиши проблему или предложение..."></textarea>`,
-    `<button class="btn btn-b" onclick="sendFeedback()">Отправить</button>`);
+function computeDailyGoal() {
+  const left = daysLeft();
+  const remainingTopics = THEORY_DATA.length - masteredCount();
+  if (left <= 0) return 15;
+  const base = Math.ceil((remainingTopics * 10) / Math.max(1, left));
+  return Math.max(10, Math.min(30, base));
 }
-function sendFeedback() {
-  const t = document.getElementById('feedbackText').value.trim();
-  if (!t) return showToast('Напиши сообщение');
-  closeSheet();
-  showToast('✉️ Сообщение отправлено администратору');
+function getSubtopicStats() {
+  const stats = {};
+  QUESTIONS.forEach(q => {
+    const key = q.subtopic || q.topic;
+    if (!stats[key]) stats[key] = { key, topic: q.topic, total: 0, wrong: 0, seen: 0, correct: 0 };
+    stats[key].total++;
+    const qs = S.qStats[q.id];
+    if (qs) {
+      stats[key].seen += qs.seen;
+      stats[key].correct += qs.correct;
+      stats[key].wrong += qs.wrong;
+    }
+  });
+  return Object.values(stats).filter(s => s.seen > 0);
 }
-
-function exportData() { showToast('📥 Данные выгружены (демо: JSON)'); }
-
-/* ===== АДМИН ===== */
-function openAdmin() {
-  currentView = 'admin';
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('s-admin').classList.add('active');
-  const fab = document.getElementById('adminFab');
-  fab.textContent = '👁 Юзер (превью)'; fab.classList.add('active');
-  window.scrollTo(0, 0);
+function weakestSubtopic() {
+  const arr = getSubtopicStats().filter(s => s.wrong > 0);
+  if (!arr.length) return null;
+  arr.sort((a,b) => (b.wrong/(b.seen||1)) - (a.wrong/(a.seen||1)) || b.wrong - a.wrong);
+  return arr[0];
 }
-function exitAdmin() {
-  currentView = 'user';
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('s-today').classList.add('active');
-  const fab = document.getElementById('adminFab');
-  fab.textContent = '🛠 Админ (тест)'; fab.classList.remove('active');
-  document.querySelectorAll('.nav button').forEach((b, i) => b.classList.toggle('active', i === 0));
-  window.scrollTo(0, 0);
+function updateStreakOnActivity() {
+  const today = todayStr();
+  if (S.lastActiveDate === today) return;
+  const yest = new Date(); yest.setDate(yest.getDate() - 1);
+  const yStr = yest.getFullYear() + '-' + String(yest.getMonth()+1).padStart(2,'0') + '-' + String(yest.getDate()).padStart(2,'0');
+  if (S.lastActiveDate === yStr) S.streak = (S.streak || 0) + 1;
+  else S.streak = 1;
+  S.lastActiveDate = today;
+  if (S.streak > (S.bestStreak || 0)) S.bestStreak = S.streak;
 }
-function toggleAdminView() { currentView === 'admin' ? exitAdmin() : openAdmin(); }
-
-function runAICheck() {
-  const btn = document.getElementById('aiCheckBtn');
-  const res = document.getElementById('aiCheckResult');
-  btn.textContent = '⏳ Проверяю mvd.gov.by / pravo.by...';
-  btn.disabled = true; res.style.display = 'none';
-  setTimeout(() => {
-    btn.textContent = '🔍 Проверить изменения'; btn.disabled = false;
-    res.style.display = 'block';
-    res.style.background = 'rgba(0,255,136,0.14)';
-    res.style.border = '1px solid rgba(0,255,136,0.5)';
-    res.style.color = '#b8ffe0';
-    res.innerHTML = '✅ <b>Проверка завершена.</b><br>Официальный текст ПДД РБ актуален. Расхождений не найдено.';
-    showToast('ИИ: изменений не найдено');
-  }, 1600);
-}
-function sendBroadcast() {
-  const inp = document.getElementById('broadcastInput');
-  const val = inp.value.trim();
-  if (!val) return showToast('Введи текст рассылки');
-  inp.value = ''; showToast('📢 Рассылка отправлена 128 пользователям');
-}
-function sendDM() {
-  const u = document.getElementById('dmUserInput').value.trim();
-  const t = document.getElementById('dmTextInput').value.trim();
-  if (!u || !t) return showToast('Укажи пользователя и текст');
-  document.getElementById('dmTextInput').value = '';
-  showToast('✉️ Личное сообщение отправлено ' + u);
-}
-function grantPro() {
-  const u = document.getElementById('proUserInput').value.trim();
-  const d = document.getElementById('proDaysInput').value;
-  if (!u) return showToast('Укажи ID или @username');
-  document.getElementById('proUserInput').value = '';
-  userPlan = 'pro';
-  document.getElementById('proStatusText').textContent = 'Статус: PRO (выдан вручную)';
-  document.getElementById('proTodayText').textContent = 'Вам выдан Pro-доступ. Симуляция экзамена появится в ближайшем обновлении.';
-  document.getElementById('proCount').textContent = '8';
-  showToast('👑 Пользователю ' + u + ' выдан Pro на ' + d + ' дн.');
-}
-
-/* ===== ТЕОРИЯ ===== */
-const THEORY_DATA = [
-  { id: 'terms', title: 'Термины и общие положения', status: 'mastered',
-    subtopics: [
-      { title: 'Основные понятия', text: '«Обгон» — опережение движущегося транспортного средства, связанное с выездом на полосу встречного движения. «Остановка» — преднамеренное прекращение движения до 5 минут. «Стоянка» — прекращение движения более 5 минут.' },
-      { title: 'Преимущество и «уступить дорогу»', text: '«Уступить дорогу» — не создавать помех участникам, имеющим преимущество. Преимущество — право на первоочередное движение.' }
-    ]
-  },
-  { id: 'rights', title: 'Права и обязанности участников', status: 'not_started',
-    subtopics: [
-      { title: 'Обязанности водителя', text: 'Водитель обязан иметь при себе водительское удостоверение, документы на ТС, страховку. Перед выездом проверить техническое состояние.' },
-      { title: 'Обязанности пешеходов', text: 'Пешеходы должны двигаться по тротуарам, переходить дорогу по пешеходным переходам, убедившись в безопасности.' }
-    ]
-  },
-  { id: 'signs', title: 'Дорожные знаки', status: 'mastered', illustration: 'signs',
-    subtopics: [
-      { title: 'Знаки приоритета', text: '2.1 «Главная дорога» даёт преимущество на перекрёстках. 2.4 «Уступите дорогу» обязывает уступить. 2.5 «Движение без остановки запрещено».' },
-      { title: 'Запрещающие знаки', text: '3.1 «Въезд запрещён» (кирпич) запрещает въезд. 3.2 «Движение запрещено» — движение всех ТС в обоих направлениях. 3.24 ограничивает скорость.' }
-    ]
-  },
-  { id: 'markings', title: 'Дорожная разметка', status: 'learning', illustration: 'markings',
-    subtopics: [
-      { title: 'Горизонтальная разметка', text: 'Белая сплошная линия разделяет потоки и запрещает пересечение. Прерывистая линия разрешает перестроение. Жёлтая линия — запрет остановки/стоянки.' },
-      { title: 'Вертикальная разметка', text: 'Чёрно-белые полосы на опорах мостов и ограждениях для обозначения препятствий.' }
-    ]
-  },
-  { id: 'traffic', title: 'Светофоры и регулировщик', status: 'not_started', illustration: 'traffic',
-    subtopics: [
-      { title: 'Сигналы светофора', text: 'Красный — движение запрещено. Жёлтый — запрещает, кроме случаев, когда остановиться нельзя. Зелёный — разрешает движение. Мигающий жёлтый — внимание.' },
-      { title: 'Регулировщик', text: 'Если рука поднята вверх — движение всех ТС запрещено. Вытянутая рука вперёд — со стороны груди можно ехать направо, со стороны спины — запрещено.' }
-    ]
-  },
-  { id: 'crossings', title: 'Проезд перекрёстков', status: 'not_mastered', illustration: 'crossings',
-    subtopics: [
-      { title: 'Равнозначные перекрёстки', text: 'На перекрёстке равнозначных дорог водитель обязан уступить тому, кто приближается справа.' },
-      { title: 'Нерегулируемые перекрёстки', text: 'На перекрёстке неравнозначных дорог водитель на второстепенной дороге уступает тем, кто движется по главной.' }
-    ]
-  },
-  { id: 'maneuvers', title: 'Манёвры, остановка, стоянка', status: 'not_mastered',
-    subtopics: [
-      { title: 'Обгон', text: 'Обгон запрещён на подъёме с ограниченной видимостью, на пешеходных переходах, на перекрёстках без преимущества.' },
-      { title: 'Остановка и стоянка', text: 'Остановка запрещена на пешеходных переходах, ближе 5 м перед ними, на мостах, в тоннелях.' }
-    ]
-  },
-  { id: 'special', title: 'Особые условия движения', status: 'not_started',
-    subtopics: [
-      { title: 'Железнодорожные переезды', text: 'Перед переездом необходимо убедиться в отсутствии приближающегося поезда. Остановка на переезде запрещена.' },
-      { title: 'Автомагистрали', text: 'На автомагистралях запрещены остановка, разворот, движение задним ходом, учебная езда.' }
-    ]
-  },
-  { id: 'other', title: 'Иные дисциплины', status: 'not_started',
-    subtopics: [
-      { title: 'Первая помощь', text: 'При ДТП необходимо остановить кровотечение, обеспечить проходимость дыхательных путей, вызвать скорую помощь.' },
-      { title: 'Административная ответственность', text: 'За нарушение ПДД предусмотрены штрафы, лишение права управления, административный арест.' }
-    ]
+function recordAnswer(q, correct, timeSec) {
+  const id = q.id;
+  if (!S.qStats[id]) S.qStats[id] = { seen:0, correct:0, wrong:0, consec:0, lastCorrect:null, lastAt:0, avgMs:0 };
+  const st = S.qStats[id];
+  st.seen++;
+  st.lastCorrect = correct;
+  st.lastAt = Date.now();
+  st.avgMs = st.avgMs ? Math.round((st.avgMs * (st.seen-1) + timeSec*1000) / st.seen) : timeSec*1000;
+  if (correct) {
+    st.correct++;
+    st.consec++;
+    S.totalCorrect = (S.totalCorrect||0) + 1;
+  } else {
+    st.wrong++;
+    st.consec = 0;
+    if (!S.wrongIds.includes(id)) S.wrongIds.push(id);
   }
-];
-
-function getIllustration(type) {
-  if (type === 'signs') {
-    return `<div class="theory-illustration">
-      <svg width="160" height="80" viewBox="0 0 160 80">
-        <polygon points="30,10 50,30 30,50 10,30" fill="#f8fafc"/>
-        <polygon points="30,15 45,30 30,45 15,30" fill="#ffe14d"/>
-        <circle cx="100" cy="30" r="20" fill="#f8fafc"/>
-        <circle cx="100" cy="30" r="15" fill="#fff" stroke="#ff4d5e" stroke-width="5"/>
-        <text x="100" y="36" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="900">60</text>
-      </svg>
-    </div>`;
-  }
-  if (type === 'markings') {
-    return `<div class="theory-illustration">
-      <svg width="220" height="80" viewBox="0 0 220 80">
-        <rect x="0" y="20" width="220" height="40" fill="#1e293b"/>
-        <line x1="0" y1="20" x2="220" y2="20" stroke="#f8fafc" stroke-width="3"/>
-        <line x1="0" y1="60" x2="220" y2="60" stroke="#f8fafc" stroke-width="3"/>
-        <line x1="10" y1="40" x2="210" y2="40" stroke="#ffe14d" stroke-width="3" stroke-dasharray="12 10"/>
-      </svg>
-    </div>`;
-  }
-  if (type === 'traffic') {
-    return `<div class="theory-illustration">
-      <svg width="120" height="80" viewBox="0 0 120 80">
-        <rect x="45" y="5" width="30" height="70" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-        <circle cx="60" cy="20" r="9" fill="#ff4d5e"/>
-        <circle cx="60" cy="40" r="9" fill="#ffe14d"/>
-        <circle cx="60" cy="60" r="9" fill="#00ff88"/>
-      </svg>
-    </div>`;
-  }
-  if (type === 'crossings') {
-    return `<div class="theory-illustration">
-      <svg width="200" height="90" viewBox="0 0 200 90">
-        <rect x="0" y="35" width="200" height="20" fill="#1e293b"/>
-        <rect x="90" y="0" width="20" height="90" fill="#1e293b"/>
-        <line x1="0" y1="45" x2="200" y2="45" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
-        <line x1="100" y1="0" x2="100" y2="90" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
-        <circle cx="60" cy="45" r="8" fill="#5cc8ff"/>
-        <circle cx="140" cy="45" r="8" fill="#ffab2e"/>
-      </svg>
-    </div>`;
-  }
-  return '';
+  S.totalAnswered = (S.totalAnswered||0) + 1;
+  const today = todayStr();
+  if (S.dailyDoneDate !== today) { S.dailyDoneDate = today; S.dailyDone = 0; }
+  S.dailyDone++;
+  S.activity[today] = (S.activity[today]||0) + 1;
+  updateStreakOnActivity();
+  saveState();
 }
 
+/* ================= ОТРИСОВКА ГЛАВНОЙ ================= */
+function renderToday() {
+  const dl = daysLeft();
+  document.getElementById('daysPill').textContent = dl > 0 ? `${dl} дн. до экзамена` : 'Экзамен сегодня!';
+  const pct = overallProgressPct();
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressSub').textContent = `🔥 Серия: ${S.streak||0} дн. · ✅ ${masteredCount()} тем усвоено`;
+
+  // Daily goal
+  S.dailyGoal = computeDailyGoal();
+  const done = S.dailyDoneDate === todayStr() ? S.dailyDone : 0;
+  const ratio = Math.min(1, done / S.dailyGoal);
+  const len = 188.5;
+  const circle = document.getElementById('goalCircle');
+  if (circle) circle.style.strokeDashoffset = len * (1 - ratio);
+  document.getElementById('goalNum').textContent = `${Math.min(done, S.dailyGoal)}/${S.dailyGoal}`;
+  document.getElementById('goalTitle').textContent = done >= S.dailyGoal ? '🎉 День закрыт!' : `На сегодня: ${S.dailyGoal} вопросов`;
+  document.getElementById('goalSub').textContent = done >= S.dailyGoal ? 'Дневная цель выполнена. Отличная работа!' : `Осталось ${Math.max(0, S.dailyGoal - done)} вопр. до цели.`;
+  document.getElementById('todayQuestions').textContent = done;
+  document.getElementById('streakChip').textContent = S.streak || 0;
+  document.getElementById('weakCountChip').textContent = notMasteredCount();
+
+  // Missed banner
+  const last = S.lastActiveDate ? new Date(S.lastActiveDate + 'T00:00:00') : null;
+  const missBanner = document.getElementById('missBanner');
+  if (last) {
+    const diff = Math.floor((new Date(todayStr() + 'T00:00:00') - last) / 86400000);
+    if (diff >= 2) {
+      missBanner.style.display = 'flex';
+      missBanner.querySelector('div').innerHTML = `Ты не занимался <b>${diff} дн.</b> Норма пересчитана — давай наверстаем!`;
+    } else missBanner.style.display = 'none';
+  } else missBanner.style.display = 'none';
+
+  // Daily question deterministic
+  const dq = getDailyQuestion();
+  document.getElementById('dailyQText').textContent = dq.q;
+
+  // Next topic
+  const nextTopic = THEORY_DATA.find(t => getTopicStatus(t.id) !== 'mastered') || THEORY_DATA[0];
+  document.getElementById('nextTopicTitle').textContent = nextTopic.title;
+  document.getElementById('nextTopicSub').textContent = getTopicStatus(nextTopic.id) === 'not_mastered' ? 'Тема не усвоена — пересдай тест' : 'Теория + тест по теме';
+  document.getElementById('nextTopicBtn').onclick = () => {
+    if (getTopicStatus(nextTopic.id) === 'not_mastered') startTestForTopic(nextTopic.id);
+    else openTopic(nextTopic.id);
+  };
+
+  // Weak subtopic
+  const weak = weakestSubtopic();
+  if (weak) {
+    document.getElementById('weakSubtopicText').textContent = `${weak.key} — ${weak.wrong} ош.`;
+    document.getElementById('weakSubtopicBtn').style.display = 'flex';
+    document.getElementById('weakSubtopicBtn').onclick = () => startSubtopicSession(weak.key);
+  } else {
+    document.getElementById('weakSubtopicText').textContent = 'Пока нет ошибок — так держать!';
+    document.getElementById('weakSubtopicBtn').style.display = 'none';
+  }
+}
+
+function getDailyQuestion() {
+  const d = todayStr();
+  let hash = 0;
+  for (let i = 0; i < d.length; i++) hash = (hash * 31 + d.charCodeAt(i)) >>> 0;
+  return QUESTIONS[hash % QUESTIONS.length];
+}
+
+/* ================= ТЕОРИЯ ================= */
 function renderTheoryList() {
   const list = document.getElementById('theoryList');
   const q = (document.getElementById('theorySearch')?.value || '').trim().toLowerCase();
@@ -1401,40 +1167,82 @@ function renderTheoryList() {
     return;
   }
   filtered.forEach(t => {
-    const statusMap = {
-      mastered: { label: '✓ Усвоено', cls: 'ok', dot: 'ok', action: 'Повторить', fn: `openTopic('${t.id}')` },
-      not_mastered: { label: '⚠ Не усвоено', cls: 'warn', dot: 'warn', action: 'Пересдать', fn: `startTestForTopic('${t.id}')` },
-      learning: { label: '📖 Изучается', cls: 'learn', dot: 'learn', action: 'Продолжить', fn: `openTopic('${t.id}')` },
-      not_started: { label: 'Не начато', cls: 'new', dot: 'new', action: 'Начать', fn: `openTopic('${t.id}')` }
+    const st = getTopicStatus(t.id);
+    const map = {
+      mastered: { label: '✓ Усвоено', cls: 'ok', dot: 'ok', action: 'Повторить', color: 'var(--green)' },
+      not_mastered: { label: '⚠ Не усвоено', cls: 'warn', dot: 'warn', action: 'Пересдать', color: 'var(--orange)' },
+      learning: { label: '📖 Изучается', cls: 'learn', dot: 'learn', action: 'Продолжить', color: 'var(--blue)' },
+      not_started: { label: 'Не начато', cls: 'new', dot: 'new', action: 'Начать', color: 'transparent' }
     };
-    const s = statusMap[t.status] || statusMap.not_started;
-    const progress = t.status === 'mastered' ? 100 : t.status === 'learning' ? 40 : t.status === 'not_mastered' ? 30 : 0;
-    const color = t.status === 'mastered' ? 'var(--green)' : t.status === 'not_mastered' ? 'var(--orange)' : t.status === 'learning' ? 'var(--blue)' : 'transparent';
+    const m = map[st] || map.not_started;
+    const progress = st === 'mastered' ? 100 : st === 'learning' ? 40 : st === 'not_mastered' ? 30 : 0;
     const div = document.createElement('div');
     div.className = 'topic';
     div.innerHTML = `
       <div class="topic-head">
-        <span class="topic-title"><span class="tl-dot ${s.dot}"></span>${t.title}</span>
-        <span class="tl-badge ${s.cls}">${s.label}</span>
+        <span class="topic-title"><span class="tl-dot ${m.dot}"></span>${t.title}</span>
+        <span class="tl-badge ${m.cls}">${m.label}</span>
       </div>
       <div class="topic-foot">
-        <div class="topic-bar"><div class="topic-fill" style="width:${progress}%;background:${color};color:${color}"></div></div>
-        <button class="btn ${t.status==='not_mastered'?'btn-o':'btn-s'} btn-sm" onclick="${s.fn}">${s.action}</button>
+        <div class="topic-bar"><div class="topic-fill" style="width:${progress}%;background:${m.color};color:${m.color}"></div></div>
+        <button class="btn ${st==='not_mastered'?'btn-o':'btn-s'} btn-sm" onclick="${st==='not_mastered' ? `startTestForTopic('${t.id}')` : `openTopic('${t.id}')`}">${m.action}</button>
       </div>
     `;
     list.appendChild(div);
   });
 }
-
 function goTheory(btn) {
   renderTheoryList();
   go('s-theory', btn);
 }
-
+function getIllustration(type) {
+  if (type === 'signs') {
+    return `<div class="theory-illustration"><svg width="180" height="80" viewBox="0 0 180 80">
+      <polygon points="30,10 50,30 30,50 10,30" fill="#f8fafc"/>
+      <polygon points="30,15 45,30 30,45 15,30" fill="#ffe14d"/>
+      <circle cx="100" cy="30" r="20" fill="#f8fafc"/>
+      <circle cx="100" cy="30" r="15" fill="#fff" stroke="#ff4d5e" stroke-width="5"/>
+      <text x="100" y="36" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="900">60</text>
+      <rect x="138" y="12" width="34" height="34" rx="6" fill="#ff4d5e" stroke="#fff" stroke-width="3"/>
+      <rect x="150" y="25" width="10" height="8" fill="#fff"/>
+    </svg></div>`;
+  }
+  if (type === 'markings') {
+    return `<div class="theory-illustration"><svg width="240" height="80" viewBox="0 0 240 80">
+      <rect x="0" y="20" width="240" height="40" fill="#1e293b"/>
+      <line x1="0" y1="20" x2="240" y2="20" stroke="#f8fafc" stroke-width="3"/>
+      <line x1="0" y1="60" x2="240" y2="60" stroke="#f8fafc" stroke-width="3"/>
+      <line x1="10" y1="40" x2="230" y2="40" stroke="#ffe14d" stroke-width="3" stroke-dasharray="12 10"/>
+    </svg></div>`;
+  }
+  if (type === 'traffic') {
+    return `<div class="theory-illustration"><svg width="120" height="80" viewBox="0 0 120 80">
+      <rect x="45" y="5" width="30" height="70" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+      <circle cx="60" cy="20" r="9" fill="#ff4d5e"/>
+      <circle cx="60" cy="40" r="9" fill="#ffe14d"/>
+      <circle cx="60" cy="60" r="9" fill="#00ff88"/>
+    </svg></div>`;
+  }
+  if (type === 'crossings') {
+    return `<div class="theory-illustration"><svg width="220" height="90" viewBox="0 0 220 90">
+      <rect x="0" y="35" width="220" height="20" fill="#1e293b"/>
+      <rect x="100" y="0" width="20" height="90" fill="#1e293b"/>
+      <line x1="0" y1="45" x2="220" y2="45" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
+      <line x1="110" y1="0" x2="110" y2="90" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
+      <circle cx="60" cy="45" r="8" fill="#5cc8ff"/>
+      <circle cx="160" cy="45" r="8" fill="#ffab2e"/>
+    </svg></div>`;
+  }
+  return '';
+}
 function openTopic(id) {
   const topic = THEORY_DATA.find(t => t.id === id);
   if (!topic) return;
-  if (topic.status === 'not_started') topic.status = 'learning';
+  if (!S.topicStatus[id] || S.topicStatus[id] === 'not_started') {
+    S.topicStatus[id] = 'learning';
+    saveState();
+  }
+  if (!S.readTopics.includes(id)) S.readTopics.push(id);
   document.getElementById('topicTitle').textContent = '📖 ' + topic.title;
   const content = document.getElementById('topicContent');
   let html = '';
@@ -1448,44 +1256,19 @@ function openTopic(id) {
   });
   html += `<button class="explain-btn" onclick="explainSelection()">💡 Объяснить выделенное</button></div>`;
   html += `<button class="btn btn-p" onclick="startTestForTopic('${topic.id}')">✏️ Пройти тест по теме (10 вопросов)</button>`;
-  html += `<button class="btn btn-s" onclick="go('s-theory')">← К списку тем</button>`;
+  html += `<button class="btn btn-s" onclick="goTheory()">← К списку тем</button>`;
   content.innerHTML = html;
   go('s-topic');
+  haptic('light');
 }
-
 function explainSelection() {
   const sel = window.getSelection().toString().trim();
-  if (!sel) { showToast('Сначала выдели слово или фразу в тексте'); return; }
-  openSheet('💡 ИИ-объяснение',
-    `Выделено: <b>«${sel}»</b><br><br>ИИ (демо): это понятие относится к ПДД РБ. В реальном приложении здесь будет краткое объяснение со ссылкой на пункт Правил.`);
+  if (!sel) { showToast('Выдели слово или фразу пальцем в тексте'); return; }
+  openSheet('💡 ИИ-объяснение', `Запрос: <b>«${sel}»</b><br><br>${localExplain(sel)}`);
 }
 
-/* ===== БАНК ВОПРОСОВ ===== */
-const TEST_POOL = [
-  { topic: 'signs', q: "Что означают знаки 2.1 и 3.24 на одной стойке?", opts: ["Главная дорога и минимальная скорость 60", "Главная дорога и ограничение максимальной скорости 60 км/ч", "Конец главной дороги и скорость 60", "Ограничение скорости 60 только зимой"], correctText: "Главная дорога и ограничение максимальной скорости 60 км/ч", exp: "2.1 «Главная дорога» даёт преимущество на перекрёстках, а 3.24 «60» ограничивает максимальную скорость до 60 км/ч (п. 5.1, 5.3 ПДД)." },
-  { topic: 'maneuvers', q: "Разрешён ли обгон на подъёме с ограниченной видимостью?", opts: ["Да, если нет встречных", "Нет, запрещён", "Да, с подачей звукового сигнала", "Только днём"], correctText: "Нет, запрещён", exp: "Обгон запрещён в конце подъёма и на участках с ограниченной видимостью (п. 96 ПДД)." },
-  { topic: 'signs', q: "Какой знак запрещает движение всех ТС в обоих направлениях?", opts: ["3.1 «Въезд запрещён»", "3.2 «Движение запрещено»", "3.3 «Движение механических ТС запрещено»", "3.4 «Движение грузовых АТС запрещено»"], correctText: "3.2 «Движение запрещено»", exp: "3.1 запрещает только въезд, а 3.2 — движение всех ТС в обоих направлениях (п. 5.3 ПДД)." },
-  { topic: 'markings', q: "Можно ли повернуть направо, если разметка плохо видна?", opts: ["Да, если нет помех", "Убедиться в отсутствии запрета и уступить", "Остановиться и ждать", "Подать звуковой сигнал"], correctText: "Убедиться в отсутствии запрета и уступить", exp: "При плохо видимой разметке руководствуйтесь знаками и общими правилами манёвра (п. 8.5 ПДД)." },
-  { topic: 'crossings', q: "Кто имеет преимущество на перекрёстке равнозначных дорог?", opts: ["Кто едет быстрее", "Кто выезжает справа", "Трамвай", "Кто поворачивает налево"], correctText: "Кто выезжает справа", exp: "На равнозначном перекрёстке уступает тот, у кого помеха справа (п. 110 ПДД)." },
-  { topic: 'traffic', q: "Что означает мигающий жёлтый сигнал светофора?", opts: ["Запрещает движение", "Разрешает движение, но требует внимания", "Требует остановиться", "Разрешает только поворот направо"], correctText: "Разрешает движение, но требует внимания", exp: "Мигающий жёлтый разрешает движение, но требует повышенного внимания (п. 36 ПДД)." },
-  { topic: 'maneuvers', q: "Можно ли остановиться на пешеходном переходе?", opts: ["Да, на 5 секунд", "Нет, остановка запрещена", "Да, если нет пешеходов", "Только днём"], correctText: "Нет, остановка запрещена", exp: "Остановка на пешеходном переходе запрещена (п. 143 ПДД)." },
-  { topic: 'terms', q: "Когда нужно подавать световой указатель поворота?", opts: ["Только во время манёвра", "Заблаговременно до манёвра и выключить сразу после", "Только после манёвра", "Необязательно"], correctText: "Заблаговременно до манёвра и выключить сразу после", exp: "Сигнал подаётся до начала манёвра и прекращается сразу после его завершения (п. 38 ПДД)." },
-  { topic: 'terms', q: "Какая максимальная скорость в населённом пункте по умолчанию?", opts: ["50 км/ч", "60 км/ч", "70 км/ч", "80 км/ч"], correctText: "60 км/ч", exp: "В населённых пунктах максимальная скорость — 60 км/ч, если не указано иное (п. 87 ПДД)." },
-  { topic: 'rights', q: "Что обязан делать водитель при ДТП?", opts: ["Уехать, если нет пострадавших", "Остановиться, включить аварийку, выставить знак, сообщить", "Просто продолжить движение", "Ждать, не выходя из машины"], correctText: "Остановиться, включить аварийку, выставить знак, сообщить", exp: "При ДТП водитель обязан остановиться, включить аварийную сигнализацию, выставить знак и сообщить о происшествии (п. 2.5 ПДД)." },
-  { topic: 'crossings', q: "Кто уступает на перекрёстке с главной дорогой?", opts: ["Тот, кто на главной", "Тот, кто на второстепенной", "Тот, кто поворачивает налево", "Трамвай"], correctText: "Тот, кто на второстепенной", exp: "Водитель на второстепенной дороге уступает тем, кто движется по главной (п. 109 ПДД)." },
-  { topic: 'terms', q: "Что такое «уступить дорогу»?", opts: ["Проехать первым", "Не создавать помех и при необходимости остановиться", "Подать сигнал", "Ускориться"], correctText: "Не создавать помех и при необходимости остановиться", exp: "«Уступить дорогу» — не создавать помех участникам, имеющим преимущество (п. 2.75 ПДД)." }
-];
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/* ===== ТАЙМЕР ===== */
+/* ================= ТЕСТЫ ================= */
+let testState = null;
 let questionTimer = null;
 let questionSeconds = 0;
 
@@ -1498,183 +1281,39 @@ function startTimer() {
     updateTimerDisplay();
   }, 1000);
 }
-function stopTimer() {
-  if (questionTimer) { clearInterval(questionTimer); questionTimer = null; }
-}
+function stopTimer() { if (questionTimer) { clearInterval(questionTimer); questionTimer = null; } }
 function updateTimerDisplay() {
   const el = document.getElementById('testTimer');
   if (el) el.textContent = `⏱ ${questionSeconds}с`;
 }
 
-/* ===== УЧЁТ АКТИВНОСТИ ===== */
-function logAnswer(correct, q) {
-  dailyDone++;
-  updateGoal();
-  const today = new Date().toISOString().slice(0, 10);
-  activity[today] = (activity[today] || 0) + 1;
-  updateTodayQuestions();
-  if (!correct) {
-    if (!wrongQuestions.find(x => x.q === q.q)) wrongQuestions.push(q);
-    renderWrongList();
-  }
-}
-function updateGoal() {
-  const pct = Math.min(1, dailyDone / dailyGoal);
-  const circle = document.getElementById('goalCircle');
-  const num = document.getElementById('goalNum');
-  if (!circle || !num) return;
-  const len = 188.5;
-  circle.style.strokeDashoffset = len * (1 - pct);
-  num.textContent = `${Math.min(dailyDone, dailyGoal)}/${dailyGoal}`;
-  const title = document.getElementById('goalTitle');
-  const sub = document.getElementById('goalSub');
-  if (dailyDone >= dailyGoal && title) {
-    title.textContent = '🎉 День закрыт!';
-    sub.textContent = 'Дневная цель выполнена. Отличная работа!';
-  }
-}
-function updateTodayQuestions() {
-  const el = document.getElementById('todayQuestions');
-  if (el) el.textContent = dailyDone;
-}
-
-/* ===== ЗАКЛАДКИ / ЗАМЕТКИ / РЕПОРТ ===== */
-function toggleBookmark() {
-  if (!testState) return;
-  const q = testState.questions[testState.index];
-  const idx = bookmarks.findIndex(x => x.q === q.q);
-  if (idx >= 0) {
-    bookmarks.splice(idx, 1);
-    showToast('Убрано из закладок');
-  } else {
-    bookmarks.push(q);
-    showToast('⭐ Добавлено в закладки');
-  }
-  updateBookmarkBtn();
-  renderBookmarks();
-}
-function updateBookmarkBtn() {
-  const btn = document.getElementById('bookmarkBtn');
-  if (!btn || !testState) return;
-  const q = testState.questions[testState.index];
-  const inBm = bookmarks.some(x => x.q === q.q);
-  btn.classList.toggle('active', inBm);
-  btn.textContent = inBm ? '⭐ В закладках' : '⭐ В закладки';
-}
-function openNote() {
-  if (!testState) return;
-  const q = testState.questions[testState.index];
-  openSheet('📝 Заметка к вопросу',
-    `<textarea class="field" id="noteText" rows="4" placeholder="Например: путаю 3.1 и 3.2...">${notes[q.q] || ''}</textarea>`,
-    `<button class="btn btn-p" onclick="saveNote()">Сохранить</button>`);
-}
-function saveNote() {
-  if (!testState) return;
-  const q = testState.questions[testState.index];
-  const val = document.getElementById('noteText').value.trim();
-  if (val) notes[q.q] = val; else delete notes[q.q];
-  closeSheet();
-  showToast('📝 Заметка сохранена');
-}
-function openReport() {
-  if (!testState) return;
-  const q = testState.questions[testState.index];
-  openSheet('⚠ Сообщить об ошибке',
-    `Вопрос: <b>${q.q}</b><br><br><textarea class="field" id="reportText" rows="3" placeholder="Что не так с вопросом?"></textarea>`,
-    `<button class="btn btn-o" onclick="sendReport()">Отправить</button>`);
-}
-function sendReport() {
-  const t = document.getElementById('reportText').value.trim();
-  if (!t) return showToast('Опиши, что не так');
-  closeSheet();
-  showToast('⚠ Репорт отправлен администратору');
-}
-
-function renderBookmarks() {
-  const list = document.getElementById('bookmarksList');
-  if (list) {
-    if (!bookmarks.length) list.innerHTML = `<p class="muted">Пока нет закладок</p>`;
-    else list.innerHTML = bookmarks.slice(0, 3).map(b => `<p class="muted" style="margin:4px 0">• ${b.q.slice(0, 60)}...</p>`).join('');
-  }
-  const full = document.getElementById('bookmarksFullList');
-  if (full) {
-    if (!bookmarks.length) {
-      full.innerHTML = `<div class="card"><p class="muted">Пока нет закладок. Отмечай вопросы звёздочкой ⭐ в тесте.</p></div>`;
-    } else {
-      full.innerHTML = bookmarks.map((b, i) => `
-        <div class="card">
-          <p style="font-weight:800;font-size:14.5px;margin-bottom:6px">${b.q}</p>
-          <p class="muted">Правильный ответ: ${b.correctText}</p>
-          ${notes[b.q] ? `<p class="muted" style="margin-top:6px">📝 ${notes[b.q]}</p>` : ''}
-          <button class="btn btn-s btn-sm" style="margin-top:8px" onclick="removeBookmark(${i})">Убрать</button>
-        </div>
-      `).join('');
-    }
-  }
-}
-function removeBookmark(i) {
-  bookmarks.splice(i, 1);
-  renderBookmarks();
-  showToast('Убрано из закладок');
-}
-
-function renderWrongList() {
-  const el = document.getElementById('wrongList');
-  if (!el) return;
-  if (!wrongQuestions.length) {
-    el.innerHTML = `<p class="muted">Пока нет ошибок — отлично!</p>`;
-  } else {
-    el.innerHTML = wrongQuestions.slice(0, 4).map((w) => `
-      <div class="stat-row"><span style="flex:1;font-size:13px">${w.q.slice(0, 50)}...</span><span class="red" style="font-weight:800">ошибка</span></div>
-    `).join('');
-  }
-}
-
-/* ===== ДНЕВНОЙ ВОПРОС ===== */
-let dailyQuestion = null;
-function setupDailyQuestion() {
-  dailyQuestion = TEST_POOL[0];
-  const el = document.getElementById('dailyQText');
-  if (el) el.textContent = dailyQuestion.q;
-}
-function startDailyQuestion() {
-  if (!dailyQuestion) setupDailyQuestion();
-  testState = {
-    questions: [dailyQuestion],
-    index: 0, correct: 0, answered: false, finished: false, topicId: null
-  };
-  document.getElementById('testTopicPill').textContent = 'Вопрос дня';
-  go('s-test');
-  renderTestQuestion();
-}
-
-/* ===== ТЕСТ ===== */
-let testState = null;
-
 function startTestForTopic(topicId, btn) {
-  const byTopic = TEST_POOL.filter(q => q.topic === topicId);
-  const rest = TEST_POOL.filter(q => q.topic !== topicId);
-  let questions = shuffle(byTopic);
-  if (questions.length < 10) {
-    questions = questions.concat(shuffle(rest).slice(0, 10 - questions.length));
-  }
-  questions = shuffle(questions).slice(0, 10);
-  testState = { questions, index: 0, correct: 0, answered: false, finished: false, topicId };
+  const byTopic = QUESTIONS.filter(q => q.topic === topicId);
+  const rest = QUESTIONS.filter(q => q.topic !== topicId);
+  let pool = byTopic.length >= 10 ? byTopic : byTopic.concat(rest);
+  // Исключаем недавно отвеченные, если возможно
+  const fresh = pool.filter(q => !S.qStats[q.id] || (Date.now() - S.qStats[q.id].lastAt > 3600000));
+  const source = fresh.length >= 8 ? fresh : pool;
+  const questions = shuffle(source).slice(0, 10);
+  testState = { questions, index:0, correct:0, answered:false, finished:false, topicId, mode:'topic' };
   const topic = THEORY_DATA.find(t => t.id === topicId);
   document.getElementById('testTopicPill').textContent = topic ? topic.title : 'Тест';
+  document.getElementById('resultTopicPill').textContent = topic ? topic.title : 'Тест';
   go('s-test', btn);
   renderTestQuestion();
 }
 
-function startTest(btn) {
-  testState = { questions: shuffle(TEST_POOL).slice(0, 10), index: 0, correct: 0, answered: false, finished: false, topicId: null };
+function startGeneralTest(btn) {
+  const questions = shuffle(QUESTIONS).slice(0, 10);
+  testState = { questions, index:0, correct:0, answered:false, finished:false, topicId:null, mode:'general' };
   document.getElementById('testTopicPill').textContent = 'Общий тест';
+  document.getElementById('resultTopicPill').textContent = 'Общий тест';
   go('s-test', btn);
   renderTestQuestion();
 }
 
 function goTestFromNav(btn) {
-  if (!testState || testState.finished) startTest(btn);
+  if (!testState || testState.finished) startGeneralTest(btn);
   else go('s-test', btn);
 }
 
@@ -1683,16 +1322,52 @@ function renderTestQuestion() {
   testState.answered = false;
   document.getElementById('testTitle').textContent = `Вопрос ${testState.index + 1}/${testState.questions.length}`;
   document.getElementById('testQuestion').textContent = q.q;
+  const wrap = document.getElementById('qImgWrap');
+  if (q.topic === 'signs') {
+    wrap.style.display = 'flex';
+    wrap.innerHTML = `<div class="svg-wrap">
+      <svg width="76" height="76" viewBox="0 0 100 100">
+        <polygon points="50,6 94,50 50,94 6,50" fill="#f8fafc"/>
+        <polygon points="50,15 85,50 50,85 15,50" fill="#ffe14d"/>
+      </svg>
+      <svg width="76" height="76" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" fill="#f8fafc"/>
+        <circle cx="50" cy="50" r="34" fill="#ffffff" stroke="#ff4d5e" stroke-width="12"/>
+        <text x="50" y="60" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">60</text>
+      </svg>
+    </div>`;
+  } else if (q.topic === 'traffic') {
+    wrap.style.display = 'flex';
+    wrap.innerHTML = `<svg width="86" height="86" viewBox="0 0 100 100">
+      <rect x="28" y="6" width="44" height="88" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
+      <circle cx="50" cy="26" r="11" fill="#ff4d5e"/>
+      <circle cx="50" cy="50" r="11" fill="#ffe14d"/>
+      <circle cx="50" cy="74" r="11" fill="#00ff88"/>
+    </svg>`;
+  } else if (q.topic === 'crossings') {
+    wrap.style.display = 'flex';
+    wrap.innerHTML = `<svg width="170" height="86" viewBox="0 0 180 90">
+      <rect x="0" y="35" width="180" height="20" fill="#1e293b"/>
+      <rect x="80" y="0" width="20" height="90" fill="#1e293b"/>
+      <line x1="0" y1="45" x2="180" y2="45" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
+      <circle cx="48" cy="45" r="9" fill="#5cc8ff"/>
+      <circle cx="132" cy="45" r="9" fill="#ffab2e"/>
+      <text x="48" y="68" text-anchor="middle" fill="#5cc8ff" font-size="12" font-weight="800">ВЫ</text>
+      <text x="132" y="68" text-anchor="middle" fill="#ffab2e" font-size="12" font-weight="800">Он</text>
+    </svg>`;
+  } else {
+    wrap.style.display = 'none';
+  }
+
   const optsDiv = document.getElementById('testOptions');
   optsDiv.innerHTML = '';
   const letters = ['A','B','C','D'];
-  const shuffled = shuffle(q.opts);
-  shuffled.forEach((text, i) => {
+  const indexed = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+  shuffle(indexed).forEach((item, i) => {
     const btn = document.createElement('button');
     btn.className = 'opt';
-    btn.dataset.text = text;
-    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
-    btn.onclick = () => answerTest(btn, text === q.correctText, q);
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${item.text}`;
+    btn.onclick = () => answerTest(btn, item.isCorrect, q);
     optsDiv.appendChild(btn);
   });
   document.getElementById('testExplanation').style.display = 'none';
@@ -1705,15 +1380,17 @@ function answerTest(el, correct, q) {
   if (testState.answered) return;
   testState.answered = true;
   stopTimer();
+  haptic(correct ? 'success' : 'error');
   const opts = document.querySelectorAll('#testOptions .opt');
+  const correctText = q.opts[q.correct];
   opts.forEach(o => {
     o.disabled = true;
-    if (o.dataset.text === q.correctText) o.classList.add('correct');
+    if (o.textContent.includes(correctText)) o.classList.add('correct');
   });
   if (!correct) el.classList.add('wrong');
   if (correct) testState.correct++;
-  logAnswer(correct, q);
-  document.getElementById('testExplanationText').textContent = q.exp;
+  recordAnswer(q, correct, questionSeconds);
+  document.getElementById('testExplanationText').textContent = q.exp + ` (${q.rule})`;
   document.getElementById('testExplanation').style.display = 'block';
   const nextBtn = document.getElementById('testNextBtn');
   nextBtn.style.display = 'flex';
@@ -1736,56 +1413,160 @@ function showTestResult() {
   const correct = testState.correct;
   const mistakes = total - correct;
   const passed = mistakes <= 1;
-  const topic = testState.topicId ? THEORY_DATA.find(t => t.id === testState.topicId) : null;
-  if (topic) {
-    topic.status = passed ? 'mastered' : 'not_mastered';
-    renderTheoryList();
+  if (testState.topicId) {
+    S.topicStatus[testState.topicId] = passed ? 'mastered' : 'not_mastered';
   }
+  S.sessions.push({ date: todayStr(), type: testState.mode, topicId: testState.topicId, total, correct, passed });
+  if (S.sessions.length > 50) S.sessions.shift();
+  saveState();
+
   const card = document.getElementById('resultCard');
   if (passed) {
     card.style.borderColor = 'rgba(0,255,136,0.6)';
     card.style.background = 'rgba(0,255,136,0.1)';
-    card.style.boxShadow = '0 0 28px rgba(0,255,136,0.22)';
     card.innerHTML = `<h2 style="color:var(--green)">✅ Тест сдан</h2>
       <div class="big green" style="font-size:34px">${correct} / ${total}</div>
-      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${topic ? 'Тема переведена в статус <b class="green">«Усвоено»</b>.' : ''}</p>`;
+      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${testState.topicId ? 'Тема переведена в статус <b class="green">«Усвоено»</b>.' : ''}</p>`;
   } else {
     card.style.borderColor = 'rgba(255,77,94,0.6)';
     card.style.background = 'rgba(255,77,94,0.1)';
-    card.style.boxShadow = '0 0 28px rgba(255,77,94,0.22)';
     card.innerHTML = `<h2 style="color:var(--red)">❌ Тест не сдан</h2>
       <div class="big red" style="font-size:34px">${correct} / ${total}</div>
-      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${topic ? 'Тема остаётся <b class="orange">«Не усвоено»</b>.' : ''}</p>
-      <p class="muted" style="margin-top:6px">Следующий тест будет из других вопросов (перемешано).</p>`;
+      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${testState.topicId ? 'Тема остаётся <b class="orange">«Не усвоено»</b>.' : ''}</p>
+      <p class="muted" style="margin-top:6px">Можно пересдать сразу — вопросы будут другие.</p>`;
   }
+  renderToday();
+  renderTheoryList();
   go('s-result');
 }
 
 function retryTest() {
-  if (testState.topicId) startTestForTopic(testState.topicId);
-  else startTest();
+  if (testState?.topicId) startTestForTopic(testState.topicId);
+  else startGeneralTest();
 }
-function shareResult() { showToast('📤 Ссылка на результат скопирована (демо)'); }
-
-/* ===== ТОЛЬКО ОШИБКИ ===== */
-function startWrongOnly() {
-  if (!wrongQuestions.length) { showToast('Ошибок пока нет — отлично!'); return; }
-  const questions = shuffle(wrongQuestions).slice(0, 10);
-  testState = { questions, index: 0, correct: 0, answered: false, finished: false, topicId: null };
-  document.getElementById('testTopicPill').textContent = 'Работа над ошибками';
-  go('s-test');
-  renderTestQuestion();
+function shareResult() {
+  const txt = `Мой результат в тренажёре ПДД РБ: ${testState.correct}/${testState.questions.length}`;
+  if (navigator.share) {
+    navigator.share({ title: 'ПДД РБ Тренажёр', text: txt }).catch(()=>{});
+  } else {
+    navigator.clipboard?.writeText(txt);
+    showToast('📤 Результат скопирован');
+  }
 }
 
-/* ===== МИКС ===== */
+/* ================= ЗАКЛАДКИ / ЗАМЕТКИ / РЕПОРТ ================= */
+function currentQuestion() {
+  return testState?.questions?.[testState.index] || null;
+}
+function toggleBookmark() {
+  const q = currentQuestion();
+  if (!q) return;
+  const idx = S.bookmarks.indexOf(q.id);
+  if (idx >= 0) { S.bookmarks.splice(idx, 1); showToast('Убрано из закладок'); }
+  else { S.bookmarks.push(q.id); showToast('⭐ Добавлено в закладки'); }
+  saveState();
+  updateBookmarkBtn();
+  renderBookmarksPreview();
+}
+function updateBookmarkBtn() {
+  const btn = document.getElementById('bookmarkBtn');
+  const q = currentQuestion();
+  if (!btn || !q) return;
+  const inBm = S.bookmarks.includes(q.id);
+  btn.classList.toggle('active', inBm);
+  btn.textContent = inBm ? '⭐ В закладках' : '⭐ В закладки';
+}
+function openNote() {
+  const q = currentQuestion();
+  if (!q) return;
+  openSheet('📝 Заметка к вопросу',
+    `<textarea class="field" id="noteText" rows="4" placeholder="Например: путаю 3.1 и 3.2...">${S.notes[q.id] || ''}</textarea>`,
+    `<button class="btn btn-p" onclick="saveNote()">Сохранить</button>`);
+}
+function saveNote() {
+  const q = currentQuestion();
+  if (!q) return;
+  const val = document.getElementById('noteText').value.trim();
+  if (val) S.notes[q.id] = val; else delete S.notes[q.id];
+  saveState();
+  closeSheet();
+  showToast('📝 Заметка сохранена');
+}
+function openReport() {
+  const q = currentQuestion();
+  if (!q) return;
+  openSheet('⚠ Сообщить об ошибке',
+    `Вопрос: <b>${q.q}</b><br><br><textarea class="field" id="reportText" rows="3" placeholder="Что не так с вопросом?"></textarea>`,
+    `<button class="btn btn-o" onclick="sendReport()">Отправить</button>`);
+}
+function sendReport() {
+  const t = document.getElementById('reportText')?.value.trim();
+  if (!t) return showToast('Опиши, что не так');
+  closeSheet();
+  showToast('⚠ Репорт сохранён (демо)');
+}
+function renderBookmarksPreview() {
+  const el = document.getElementById('bookmarksList');
+  if (!el) return;
+  if (!S.bookmarks.length) el.innerHTML = `<p class="muted">Пока нет закладок</p>`;
+  else el.innerHTML = S.bookmarks.slice(0, 3).map(id => {
+    const q = Q_BY_ID[id];
+    return q ? `<p class="muted" style="margin:4px 0">• ${q.q.slice(0, 55)}...</p>` : '';
+  }).join('');
+}
+function openBookmarks() {
+  if (!S.bookmarks.length) {
+    openSheet('📌 Закладки', 'Пока нет закладок. Отмечай вопросы звёздочкой ⭐ в тесте.');
+    return;
+  }
+  const html = S.bookmarks.map(id => {
+    const q = Q_BY_ID[id];
+    if (!q) return '';
+    return `<div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08)">
+      <b>${q.q}</b><br>
+      <span class="green">Ответ: ${q.opts[q.correct]}</span><br>
+      <span class="muted">${q.exp} (${q.rule})</span>
+      ${S.notes[id] ? `<br><span class="yellow">📝 ${S.notes[id]}</span>` : ''}
+    </div>`;
+  }).join('');
+  openSheet('📌 Закладки', html);
+}
+
+/* ================= МИКС ================= */
 let mixState = null;
-const MIX_POOL = [
-  { q: "Разрешён ли обгон на подъёме с ограниченной видимостью?", opts: ["Да, если нет встречных", "Нет, запрещён", "Да, с сигналом", "Только днём"], correctText: "Нет, запрещён", exp: "Обгон запрещён в конце подъёма и на участках с ограниченной видимостью (п. 96 ПДД).", meta: "Вес: высокий · ошибался 3 раза · Тема: Обгон" },
-  { q: "Что означает мигающий жёлтый сигнал?", opts: ["Запрещает движение", "Разрешает, но требует внимания", "Требует остановки", "Только направо"], correctText: "Разрешает, но требует внимания", exp: "Мигающий жёлтый разрешает движение с повышенным вниманием (п. 36 ПДД).", meta: "Вес: средний · 2 ошибки · Тема: Светофоры" },
-  { q: "Можно ли остановиться на пешеходном переходе?", opts: ["Да, на 5 сек", "Нет, запрещено", "Если нет пешеходов", "Только днём"], correctText: "Нет, запрещено", exp: "Остановка на переходе запрещена (п. 143 ПДД).", meta: "Вес: высокий · 2 ошибки · Тема: Остановка" }
-];
+function weightedMixQuestions(count = 10) {
+  const scored = QUESTIONS.map(q => {
+    const st = S.qStats[q.id];
+    const topicSt = getTopicStatus(q.topic);
+    let w = 1;
+    if (st) {
+      if (st.wrong >= 2) w = 5;
+      else if (st.wrong === 1 && st.lastCorrect === false) w = 4;
+      else if (st.lastCorrect === false) w = 3;
+      else if (st.consec >= 2) w = 0.6;
+    }
+    if (topicSt === 'not_mastered') w *= 2.2;
+    if (topicSt === 'not_started') w *= 0.7;
+    return { q, w };
+  });
+  const picked = [];
+  const pool = [...scored];
+  while (picked.length < count && pool.length) {
+    const totalW = pool.reduce((a,b) => a + b.w, 0);
+    let r = Math.random() * totalW;
+    let idx = 0;
+    for (let i = 0; i < pool.length; i++) {
+      r -= pool[i].w;
+      if (r <= 0) { idx = i; break; }
+    }
+    picked.push(pool[idx].q);
+    pool.splice(idx, 1);
+  }
+  return picked;
+}
 function startMix() {
-  mixState = { questions: shuffle(MIX_POOL), index: 0, correct: 0, answered: false };
+  const questions = weightedMixQuestions(10);
+  mixState = { questions, index:0, correct:0, answered:false };
   go('s-mix');
   renderMixQuestion();
 }
@@ -1793,18 +1574,18 @@ function renderMixQuestion() {
   const q = mixState.questions[mixState.index];
   mixState.answered = false;
   document.getElementById('mixPill').textContent = `${mixState.index + 1} / ${mixState.questions.length}`;
-  document.getElementById('mixMeta').textContent = q.meta;
+  const st = S.qStats[q.id];
+  document.getElementById('mixMeta').textContent = st?.wrong ? `Тема: ${q.subtopic} · ошибок ранее: ${st.wrong}` : `Тема: ${q.subtopic}`;
   document.getElementById('mixQuestion').textContent = q.q;
   const optsDiv = document.getElementById('mixOptions');
   optsDiv.innerHTML = '';
   const letters = ['A','B','C','D'];
-  const shuffled = shuffle(q.opts);
-  shuffled.forEach((text, i) => {
+  const indexed = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+  shuffle(indexed).forEach((item, i) => {
     const btn = document.createElement('button');
     btn.className = 'opt';
-    btn.dataset.text = text;
-    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
-    btn.onclick = () => answerMix(btn, text === q.correctText, q);
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${item.text}`;
+    btn.onclick = () => answerMix(btn, item.isCorrect, q);
     optsDiv.appendChild(btn);
   });
   document.getElementById('mixExplanation').style.display = 'none';
@@ -1813,15 +1594,17 @@ function renderMixQuestion() {
 function answerMix(el, correct, q) {
   if (mixState.answered) return;
   mixState.answered = true;
+  haptic(correct ? 'success' : 'error');
   const opts = document.querySelectorAll('#mixOptions .opt');
+  const correctText = q.opts[q.correct];
   opts.forEach(o => {
     o.disabled = true;
-    if (o.dataset.text === q.correctText) o.classList.add('correct');
+    if (o.textContent.includes(correctText)) o.classList.add('correct');
   });
   if (!correct) el.classList.add('wrong');
   if (correct) mixState.correct++;
-  logAnswer(correct, q);
-  document.getElementById('mixExplanationText').textContent = q.exp;
+  recordAnswer(q, correct, 5);
+  document.getElementById('mixExplanationText').textContent = q.exp + ` (${q.rule})`;
   document.getElementById('mixExplanation').style.display = 'block';
   const nextBtn = document.getElementById('mixNextBtn');
   nextBtn.style.display = 'flex';
@@ -1833,22 +1616,23 @@ function nextMixQuestion() {
     renderMixQuestion();
   } else {
     showToast(`Микс завершён: ${mixState.correct} из ${mixState.questions.length}`);
+    renderToday();
     go('s-today');
   }
 }
 
-/* ===== МАРАФОН ===== */
-let marathonState = { questions: [], index: 0, streak: 0, best: 0, answered: false };
+/* ================= МАРАФОН ================= */
+let marathonState = { questions: [], index: 0, streak: 0, answered: false };
 function startMarathon() {
-  marathonState = { questions: shuffle(TEST_POOL), index: 0, streak: 0, best: marathonState.best || 0, answered: false };
+  marathonState = { questions: shuffle(QUESTIONS), index: 0, streak: 0, answered: false };
   document.getElementById('marathonCounter').textContent = '0';
-  document.getElementById('marathonBest').textContent = 'Рекорд: ' + marathonState.best;
+  document.getElementById('marathonBest').textContent = 'Рекорд: ' + (S.marathonBest || 0);
   go('s-marathon');
   renderMarathonQuestion();
 }
 function renderMarathonQuestion() {
   if (marathonState.index >= marathonState.questions.length) {
-    marathonState.questions = shuffle(TEST_POOL);
+    marathonState.questions = shuffle(QUESTIONS);
     marathonState.index = 0;
   }
   const q = marathonState.questions[marathonState.index];
@@ -1857,42 +1641,42 @@ function renderMarathonQuestion() {
   const optsDiv = document.getElementById('marathonOptions');
   optsDiv.innerHTML = '';
   const letters = ['A','B','C','D'];
-  const shuffled = shuffle(q.opts);
-  shuffled.forEach((text, i) => {
+  const indexed = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+  shuffle(indexed).forEach((item, i) => {
     const btn = document.createElement('button');
     btn.className = 'opt';
-    btn.dataset.text = text;
-    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
-    btn.onclick = () => answerMarathon(btn, text === q.correctText, q);
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${item.text}`;
+    btn.onclick = () => answerMarathon(btn, item.isCorrect, q);
     optsDiv.appendChild(btn);
   });
   document.getElementById('marathonExplanation').style.display = 'none';
-  const nextBtn = document.getElementById('marathonNextBtn');
-  nextBtn.style.display = 'none';
-  nextBtn.onclick = nextMarathon;
+  document.getElementById('marathonNextBtn').style.display = 'none';
 }
 function answerMarathon(el, correct, q) {
   if (marathonState.answered) return;
   marathonState.answered = true;
+  haptic(correct ? 'success' : 'error');
   const opts = document.querySelectorAll('#marathonOptions .opt');
+  const correctText = q.opts[q.correct];
   opts.forEach(o => {
     o.disabled = true;
-    if (o.dataset.text === q.correctText) o.classList.add('correct');
+    if (o.textContent.includes(correctText)) o.classList.add('correct');
   });
   if (!correct) el.classList.add('wrong');
+  recordAnswer(q, correct, 5);
   if (correct) {
     marathonState.streak++;
-    if (marathonState.streak > marathonState.best) marathonState.best = marathonState.streak;
+    if (marathonState.streak > (S.marathonBest || 0)) { S.marathonBest = marathonState.streak; saveState(); }
     document.getElementById('marathonCounter').textContent = marathonState.streak;
-    document.getElementById('marathonBest').textContent = 'Рекорд: ' + marathonState.best;
-    document.getElementById('marathonExplanationText').textContent = q.exp;
+    document.getElementById('marathonBest').textContent = 'Рекорд: ' + S.marathonBest;
+    document.getElementById('marathonExplanationText').textContent = q.exp + ` (${q.rule})`;
     document.getElementById('marathonExplanation').style.display = 'block';
     const btn = document.getElementById('marathonNextBtn');
     btn.style.display = 'flex';
     btn.textContent = 'Дальше →';
     btn.onclick = nextMarathon;
   } else {
-    document.getElementById('marathonExplanationText').textContent = '❌ Ошибка. Серия прервана. Правильный ответ: ' + q.correctText + '. ' + q.exp;
+    document.getElementById('marathonExplanationText').textContent = `❌ Ошибка! Серия прервана. Правильный ответ: ${correctText}. ${q.exp}`;
     document.getElementById('marathonExplanation').style.display = 'block';
     const btn = document.getElementById('marathonNextBtn');
     btn.style.display = 'flex';
@@ -1905,56 +1689,343 @@ function nextMarathon() {
   renderMarathonQuestion();
 }
 
-/* ===== КАЛЕНДАРЬ ===== */
-function renderHeatmap() {
-  const el = document.getElementById('heatmap');
-  if (!el) return;
-  el.innerHTML = '';
+/* ================= СТАТИСТИКА ================= */
+function renderStats() {
+  const m = masteredCount(), nm = notMasteredCount(), lr = THEORY_DATA.filter(t => getTopicStatus(t.id) === 'learning').length, ns = THEORY_DATA.length - m - nm - lr;
+  document.getElementById('masterySummary').innerHTML = `
+    <span class="green" style="font-weight:800">● Усвоено:</span> ${m} тем<br>
+    <span class="orange" style="font-weight:800">● Не усвоено:</span> ${nm} тем<br>
+    <span class="blue" style="font-weight:800">● Изучается:</span> ${lr} тем<br>
+    <span style="font-weight:800">○ Не начато:</span> ${ns} тем`;
+
+  const subs = getSubtopicStats().filter(s => s.wrong > 0).sort((a,b) => b.wrong - a.wrong).slice(0, 5);
+  const list = document.getElementById('weakSubtopicsList');
+  if (!subs.length) {
+    list.innerHTML = `<p class="muted">Ошибок по подтемам пока нет — отличный старт!</p>`;
+    document.getElementById('weakSubtopicsBtn').style.display = 'none';
+  } else {
+    list.innerHTML = subs.map(s => `<p class="muted" style="line-height:1.9">• <span class="orange" style="font-weight:800">${s.key}</span> — ${s.wrong} ош. из ${s.seen}</p>`).join('');
+    document.getElementById('weakSubtopicsBtn').style.display = 'flex';
+    document.getElementById('weakSubtopicsBtn').onclick = () => startSubtopicSession(subs[0].key);
+  }
+
+  const wrongList = document.getElementById('wrongList');
+  if (!S.wrongIds.length) {
+    wrongList.innerHTML = `<p class="muted">Ошибок пока нет!</p>`;
+  } else {
+    wrongList.innerHTML = S.wrongIds.slice(0, 5).map(id => {
+      const q = Q_BY_ID[id];
+      const st = S.qStats[id];
+      return q ? `<div class="stat-row"><span style="flex:1;font-size:13px">${q.q.slice(0, 45)}...</span><span class="red" style="font-weight:800">${st?.wrong||1} ош.</span></div>` : '';
+    }).join('');
+  }
+
+  // Среднее время по темам
+  const topicTimes = {};
+  QUESTIONS.forEach(q => {
+    const st = S.qStats[q.id];
+    if (st && st.avgMs) {
+      if (!topicTimes[q.topic]) topicTimes[q.topic] = { sum:0, n:0 };
+      topicTimes[q.topic].sum += st.avgMs;
+      topicTimes[q.topic].n++;
+    }
+  });
+  const avgEl = document.getElementById('avgTimeList');
+  const rows = Object.entries(topicTimes).map(([tid, v]) => {
+    const t = THEORY_DATA.find(x => x.id === tid);
+    return { title: t ? t.title : tid, sec: Math.round(v.sum / v.n / 1000) };
+  });
+  if (!rows.length) avgEl.innerHTML = `<p class="muted">Ответь на вопросы — покажем среднее время.</p>`;
+  else avgEl.innerHTML = rows.map(r => {
+    const w = Math.min(100, Math.round(r.sec * 5));
+    return `<div class="stat-row"><span style="width:130px;font-size:12.5px">${r.title}</span><div class="stat-bar"><div style="width:${w}%;height:100%;background:var(--blue);border-radius:999px"></div></div><span class="muted">${r.sec}с</span></div>`;
+  }).join('');
+
+  // Прогноз
+  const acc = S.totalAnswered ? Math.round((S.totalCorrect / S.totalAnswered) * 100) : 0;
+  const forecast = Math.round((acc * 0.5) + ((m / THEORY_DATA.length) * 100 * 0.5));
+  document.getElementById('forecastPct').textContent = forecast + '%';
+  document.getElementById('forecastText').textContent = S.totalAnswered
+    ? `Общая точность: ${acc}%. Усвоено тем: ${m}/${THEORY_DATA.length}. ${forecast >= 80 ? 'Отличный уровень готовности!' : 'Продолжай тренировать слабые подтемы.'}`
+    : 'Ответь на несколько вопросов для расчёта.';
+}
+
+function startSubtopicSession(subtopicKey) {
+  const qs = QUESTIONS.filter(q => q.subtopic === subtopicKey);
+  if (!qs.length) return;
+  const pool = qs.length >= 5 ? qs : qs.concat(shuffle(QUESTIONS.filter(q => q.subtopic !== subtopicKey)).slice(0, 5 - qs.length));
+  testState = { questions: shuffle(pool).slice(0, 10), index:0, correct:0, answered:false, finished:false, topicId:null, mode:'subtopic' };
+  document.getElementById('testTopicPill').textContent = subtopicKey;
+  document.getElementById('resultTopicPill').textContent = subtopicKey;
+  go('s-test');
+  renderTestQuestion();
+}
+function startWeakSubtopic() {
+  const w = weakestSubtopic();
+  if (w) startSubtopicSession(w.key);
+}
+function startWeakestSubtopic() {
+  const subs = getSubtopicStats().filter(s => s.wrong > 0).sort((a,b) => b.wrong - a.wrong);
+  if (subs.length) startSubtopicSession(subs[0].key);
+}
+function startWrongOnly() {
+  const ids = S.wrongIds.slice();
+  if (!ids.length) { showToast('Ошибок пока нет — отлично!'); return; }
+  const qs = ids.map(id => Q_BY_ID[id]).filter(Boolean);
+  const pool = qs.length >= 5 ? qs : qs.concat(shuffle(QUESTIONS.filter(q => !ids.includes(q.id))).slice(0, 5 - qs.length));
+  testState = { questions: shuffle(pool).slice(0, 10), index:0, correct:0, answered:false, finished:false, topicId:null, mode:'wrong' };
+  document.getElementById('testTopicPill').textContent = 'Работа над ошибками';
+  document.getElementById('resultTopicPill').textContent = 'Работа над ошибками';
+  go('s-test');
+  renderTestQuestion();
+}
+
+/* ================= КАЛЕНДАРЬ И ДОСТИЖЕНИЯ ================= */
+function openCalendar() {
   const today = new Date();
-  const days = [];
+  let html = `<div class="heatmap">`;
   for (let i = 34; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    days.push(d);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const c = S.activity[key] || 0;
+    const cls = c >= 12 ? 'l4' : c >= 8 ? 'l3' : c >= 4 ? 'l2' : c >= 1 ? 'l1' : '';
+    html += `<div class="heat-cell ${cls}" title="${key}: ${c}"></div>`;
   }
-  days.forEach((d, idx) => {
-    const key = d.toISOString().slice(0, 10);
-    let count = activity[key] || 0;
-    if (idx === 34) count = dailyDone || count;
-    const cell = document.createElement('div');
-    cell.className = 'heat-cell';
-    if (count >= 12) cell.classList.add('l4');
-    else if (count >= 8) cell.classList.add('l3');
-    else if (count >= 4) cell.classList.add('l2');
-    else if (count >= 1) cell.classList.add('l1');
-    cell.title = key + ': ' + count;
-    el.appendChild(cell);
-  });
+  html += `</div>`;
+  html += `<p class="muted" style="margin-top:10px">🔥 Текущая серия: <b>${S.streak||0} дн.</b><br>🏆 Лучшая серия: <b>${S.bestStreak||0} дн.</b><br>✅ Всего ответов: <b>${S.totalAnswered||0}</b></p>`;
+  openSheet('📅 Активность', html);
 }
 
-/* ===== ДОСТИЖЕНИЯ ===== */
-function renderAchievements() {
-  const el = document.getElementById('achGrid');
-  if (!el) return;
-  el.innerHTML = achievements.map(a => `
+function getAchievements() {
+  return [
+    { title: 'Первый тест', desc: 'Сдать первый тест', ico: '🎯', unlocked: S.sessions.some(s => s.passed) },
+    { title: '3 дня подряд', desc: 'Заниматься 3 дня', ico: '🔥', unlocked: (S.bestStreak||0) >= 3 },
+    { title: 'Неделя', desc: '7 дней подряд', ico: '⚡', unlocked: (S.bestStreak||0) >= 7 },
+    { title: 'Без ошибок', desc: 'Тест 10/10', ico: '💎', unlocked: S.sessions.some(s => s.correct === s.total && s.total >= 10) },
+    { title: 'Знаток знаков', desc: 'Усвоить знаки', ico: '🚸', unlocked: getTopicStatus('signs') === 'mastered' },
+    { title: 'Марафонец', desc: '10 правильных подряд', ico: '🏃', unlocked: (S.marathonBest||0) >= 10 },
+    { title: 'Микс-мастер', desc: 'Пройти микс', ico: '🔁', unlocked: S.sessions.some(s => s.type === 'mix') },
+    { title: '100 вопросов', desc: 'Ответить на 100', ico: '💯', unlocked: (S.totalAnswered||0) >= 100 },
+    { title: 'Коллекционер', desc: '5 закладок', ico: '📌', unlocked: S.bookmarks.length >= 5 },
+    { title: 'Pro', desc: 'Получить Pro', ico: '👑', unlocked: S.plan === 'pro' }
+  ];
+}
+function openAchievements() {
+  const list = getAchievements();
+  const html = `<div class="ach-grid">${list.map(a => `
     <div class="ach-card ${a.unlocked ? 'unlocked' : 'locked'}">
       <div class="ach-ico">${a.unlocked ? a.ico : '🔒'}</div>
-      <b>${a.title}</b>
-      <span>${a.desc}</span>
-    </div>
-  `).join('');
+      <b>${a.title}</b><span>${a.desc}</span>
+    </div>`).join('')}</div>`;
+  openSheet(`🏆 Достижения (${list.filter(x=>x.unlocked).length}/${list.length})`, html);
 }
 
-/* ===== INIT ===== */
-setGlobalSeason('winter');
-renderTheoryList();
-setupDailyQuestion();
-updateGoal();
-updateTodayQuestions();
-renderBookmarks();
-renderWrongList();
-renderHeatmap();
-renderAchievements();
+/* ================= НАСТРОЙКИ / ДОКУМЕНТЫ ================= */
+const DOCS = {
+  terms: `ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ
+
+1. Бот — неофициальный учебный тренажёр по ПДД РБ. Не связан с ГАИ МВД РБ, ADrive или «Новым поворотом».
+2. Материалы предоставляются «как есть», без гарантий сдачи экзамена.
+3. Запрещено перепродавать контент и взламывать сервис.
+4. Администратор может обновлять условия.`,
+  privacy: `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
+
+Прогресс хранится локально на устройстве (localStorage) и в Telegram CloudStorage.
+Мы не передаём данные третьим лицам.
+Контакт администратора: @your_admin.`,
+  offer: `ПУБЛИЧНАЯ ОФЕРТА
+
+Предмет: доступ к учебным материалам и функциям бота.
+Сейчас сервис бесплатный. Условия Pro появятся отдельно.
+Ответственность: сервис не отвечает за результат экзамена.`,
+  sources: `ИСТОЧНИКИ
+
+Текст ПДД РБ: Указ Президента № 551 с изм. № 295 (pravo.by, mvd.gov.by).
+Дорожные знаки: Wikimedia Commons (Public Domain / CC-BY-SA).
+Иллюстрации: нарисованы специально для проекта.`
+};
+function openDoc(key) { openSheet('📄 Документ', DOCS[key] || 'Текст недоступен'); }
+function openSettings() {
+  openSheet('⚙️ Настройки',
+    `Дата экзамена:<input class="field" id="setExamDate" type="date" value="${S.examDate}">
+     <p class="muted" style="margin-top:8px">От даты зависит дневная норма.</p>`,
+    `<button class="btn btn-p" onclick="saveSettings()">Сохранить</button>`);
+}
+function saveSettings() {
+  const val = document.getElementById('setExamDate').value;
+  if (val) {
+    S.examDate = val;
+    S.dailyGoal = computeDailyGoal();
+    saveState();
+    renderToday();
+    renderSettingsSummary();
+  }
+  closeSheet();
+  showToast('Настройки сохранены');
+}
+function renderSettingsSummary() {
+  const el = document.getElementById('settingsSummary');
+  if (!el) return;
+  el.innerHTML = `📅 Экзамен: <b>${S.examDate}</b> (${daysLeft()} дн.)<br>🎯 Дневная норма: <b>${computeDailyGoal()} вопр.</b><br>🎨 Сезон: <b>${SEASON_NAMES[resolveSeason(S.seasonMode)]}</b><br>👑 Тариф: <b>${S.plan === 'pro' ? 'PRO' : 'FREE'}</b>`;
+}
+function openDeleteConfirm() {
+  openSheet('🗑 Удалить весь прогресс?',
+    'Будут сброшены статистика, ответы, серия, закладки и заметки. Дата экзамена сохранится.<br><br><b>Это необратимо.</b>',
+    `<button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="confirmDelete()">🗑 Да, сбросить</button>`);
+}
+function confirmDelete() {
+  const exam = S.examDate;
+  S = defaultState();
+  S.examDate = exam;
+  saveState();
+  closeSheet();
+  renderAll();
+  showToast('✅ Прогресс сброшен');
+}
+function exportData() {
+  const json = JSON.stringify(S, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `pdd_progress_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 Файл сформирован');
+}
+function openImportData() {
+  openSheet('📤 Импорт прогресса',
+    `<textarea class="field" id="importJson" rows="5" placeholder="Вставь JSON прогресса..."></textarea>`,
+    `<button class="btn btn-p" onclick="doImport()">Загрузить</button>`);
+}
+function doImport() {
+  try {
+    const raw = document.getElementById('importJson').value;
+    const parsed = JSON.parse(raw);
+    S = Object.assign(defaultState(), parsed);
+    saveState();
+    closeSheet();
+    renderAll();
+    showToast('✅ Прогресс загружен');
+  } catch (e) {
+    showToast('❌ Некорректный JSON');
+  }
+}
+
+/* ================= PRO / AI / ADMIN ================= */
+function openPro() {
+  openSheet('👑 Pro-доступ',
+    `Что даёт Pro:<br>• Симуляция экзамена (10 вопросов, таймер 15 мин, 1 ошибка)<br>• ИИ без лимита<br>• Расширенная аналитика<br>• Без рекламы<br><br><b>Функционал Pro в разработке.</b>`,
+    `<button class="btn btn-pro" onclick="closeSheet();showToast('Оплата пока не подключена')">Оформить (скоро)</button>`);
+}
+function openAI() {
+  const sel = window.getSelection().toString().trim();
+  if (sel) {
+    openSheet('💡 ИИ-объяснение', `Выделено: <b>«${sel}»</b><br><br>${localExplain(sel)}`);
+  } else {
+    openSheet('💡 ИИ-объяснялка',
+      `Выдели слово или фразу в тексте теории (или нажми на вопрос в тесте) — объясню по ПДД РБ.<br><br>Попробуй слова: <b>обгон, остановка, главная дорога, 3.1, регулировщик, буксировка</b>.`);
+  }
+}
+function explainCurrentQuestion() {
+  const q = currentQuestion();
+  if (!q) return;
+  openSheet('💡 Объяснение вопроса', `<b>${q.q}</b><br><br>${q.exp}<br><br><span class="green">Ссылка: ${q.rule}</span>`);
+}
+function openAdmin() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-admin').classList.add('active');
+  const fab = document.getElementById('adminFab');
+  fab.textContent = '👁 Юзер'; fab.classList.add('active');
+  const stats = document.getElementById('adminStats');
+  if (stats) stats.innerHTML = `Ответов всего: <b>${S.totalAnswered||0}</b><br>Правильных: <b>${S.totalCorrect||0}</b><br>Серия: <b>${S.streak||0}</b><br>Тариф: <b>${S.plan||'free'}</b><br>Вопросов в базе: <b>${QUESTIONS.length}</b>`;
+  window.scrollTo(0, 0);
+}
+function exitAdmin() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-today').classList.add('active');
+  const fab = document.getElementById('adminFab');
+  fab.textContent = '🛠 Админ'; fab.classList.remove('active');
+  renderAll();
+  window.scrollTo(0, 0);
+}
+function toggleAdminView() {
+  if (document.getElementById('s-admin').classList.contains('active')) exitAdmin();
+  else openAdmin();
+}
+function runAICheck() {
+  const btn = document.getElementById('aiCheckBtn');
+  const res = document.getElementById('aiCheckResult');
+  btn.textContent = '⏳ Проверяю...'; btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = '🔍 Проверить изменения'; btn.disabled = false;
+    res.style.display = 'block';
+    res.style.background = 'rgba(0,255,136,0.14)';
+    res.style.border = '1px solid rgba(0,255,136,0.5)';
+    res.innerHTML = '✅ Проверка завершена (демо). Официальный текст актуален.';
+  }, 1200);
+}
+function sendBroadcast() {
+  const inp = document.getElementById('broadcastInput');
+  if (!inp.value.trim()) return showToast('Введи текст');
+  inp.value = ''; showToast('📢 Рассылка отправлена (демо)');
+}
+function sendDM() {
+  const u = document.getElementById('dmUserInput').value.trim();
+  const t = document.getElementById('dmTextInput').value.trim();
+  if (!u || !t) return showToast('Укажи получателя и текст');
+  document.getElementById('dmTextInput').value = '';
+  showToast('✉️ Отправлено ' + u + ' (демо)');
+}
+function grantPro() {
+  const u = document.getElementById('proUserInput').value.trim();
+  if (!u) return showToast('Укажи ID');
+  S.plan = 'pro';
+  saveState();
+  document.getElementById('proStatusText').textContent = 'Статус: PRO (выдан вручную)';
+  renderSettingsSummary();
+  showToast('👑 Выдан Pro (демо)');
+}
+
+/* ================= DAILY QUESTION ================= */
+function startDailyQuestion() {
+  const dq = getDailyQuestion();
+  testState = { questions: [dq], index:0, correct:0, answered:false, finished:false, topicId:null, mode:'daily' };
+  document.getElementById('testTopicPill').textContent = 'Вопрос дня';
+  document.getElementById('resultTopicPill').textContent = 'Вопрос дня';
+  go('s-test');
+  renderTestQuestion();
+}
+
+/* ================= SHUFFLE & INIT ================= */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderAll() {
+  applySeason();
+  renderToday();
+  renderTheoryList();
+  renderStats();
+  renderBookmarksPreview();
+  renderSettingsSummary();
+}
+
+(async function init() {
+  loadStateLocal();
+  await loadStateCloud();
+  // Если в Telegram есть пользователь — можно поприветствовать
+  if (tgUser?.first_name) {
+    const h1 = document.querySelector('#s-today h1');
+    if (h1) h1.textContent = `Привет, ${tgUser.first_name} 👋`;
+  }
+  renderAll();
+})();
 </script>
 </body>
 </html>
