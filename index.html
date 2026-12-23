@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ПДД РБ — Mini App Neon v3</title>
+<style>
+  :root {
+    --card: rgba(14, 20, 44, 0.86);
+    --border: rgba(107, 183, 255, 0.34);
+    --green: #00ff88;
+    --green-dim: rgba(0, 255, 136, 0.16);
+    --yellow: #ffe14d;
+    --orange: #ffab2e;
+    --red: #ff4d5e;
+    --blue: #5cc8ff;
+    --purple: #a66bff;
+    --pink: #ff5cb8;
+    --text: #f2f6ff;
+    --muted: #92a0c8;
+    --snow: #f4f8ff;
+    --glow-green: 0 0 18px rgba(0, 255, 136, 0.45);
+    --glow-blue: 0 0 18px rgba(92, 200, 255, 0.5);
+    --glow-purple: 0 0 20px rgba(166, 107, 255, 0.55);
+    --glow-pink: 0 0 20px rgba(255, 92, 184, 0.55);
+    --glow-orange: 0 0 18px rgba(255, 171, 46, 0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, sans-serif;
+    background: linear-gradient(180deg, #060a1c 0%, #030510 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+    transition: background 0.45s ease;
+  }
+
+  /* Яркие сезонные фоны с неоновыми ореолами */
+  body[data-season="winter"] {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.32) 0%, transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(129, 140, 248, 0.24) 0%, transparent 38%),
+      radial-gradient(circle at 80% 92%, rgba(34, 211, 238, 0.22) 0%, transparent 42%),
+      linear-gradient(180deg, #08122e 0%, #030611 100%);
+  }
+  body[data-season="spring"] {
+    background:
+      radial-gradient(circle at 15% 0%, rgba(244, 114, 182, 0.34) 0%, transparent 42%),
+      radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.28) 0%, transparent 40%),
+      radial-gradient(circle at 80% 92%, rgba(168, 85, 247, 0.22) 0%, transparent 42%),
+      linear-gradient(180deg, #0a1919 0%, #04080a 100%);
+  }
+  body[data-season="summer"] {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.36) 0%, transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.28) 0%, transparent 40%),
+      radial-gradient(circle at 75% 92%, rgba(16, 185, 129, 0.24) 0%, transparent 42%),
+      linear-gradient(180deg, #071a33 0%, #030712 100%);
+  }
+  body[data-season="autumn"] {
+    background:
+      radial-gradient(circle at 15% 0%, rgba(251, 146, 60, 0.34) 0%, transparent 42%),
+      radial-gradient(circle at 85% 15%, rgba(244, 63, 94, 0.24) 0%, transparent 40%),
+      radial-gradient(circle at 80% 92%, rgba(245, 158, 11, 0.24) 0%, transparent 42%),
+      linear-gradient(180deg, #1c0f06 0%, #080402 100%);
+  }
+
+  .season-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .particle { position: absolute; top: -10%; opacity: 0.9; animation: fall linear infinite; }
+  @keyframes fall {
+    0% { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+    100% { transform: translateY(110vh) translateX(40px) rotate(360deg); }
+  }
+
+  /* Неоновая сетка-асфальт */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(92, 200, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(92, 200, 255, 0.06) 1px, transparent 1px);
+    background-size: 34px 34px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%);
+  }
+
+  .app {
+    width: 100%; max-width: 420px; min-height: 100vh;
+    display: flex; flex-direction: column;
+    padding-bottom: 100px; position: relative; z-index: 1;
+  }
+  .screen { display: none; padding: 16px 16px 30px; animation: fade .22s ease; flex: 1; }
+  .screen.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .top h1 {
+    font-size: 22px; font-weight: 900; letter-spacing: -0.4px;
+    display: flex; align-items: center; gap: 6px;
+    text-shadow: 0 0 16px rgba(92, 200, 255, 0.35);
+  }
+  .pill {
+    background: rgba(92, 200, 255, 0.16);
+    border: 1px solid rgba(92, 200, 255, 0.55);
+    color: #9fe0ff;
+    font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 0 14px rgba(92, 200, 255, 0.28);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px;
+    margin-bottom: 12px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255,255,255,0.08),
+      0 0 24px rgba(92, 200, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 22px;
+    pointer-events: none;
+    box-shadow: inset 0 0 24px rgba(107, 183, 255, 0.06);
+  }
+  .card h2 {
+    font-size: 11.5px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 1.1px; margin-bottom: 10px; font-weight: 800;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Hero с ярким неоновым свечением */
+  .hero {
+    background: linear-gradient(145deg, #0a1b42 0%, #143a7a 50%, #0c1f4a 100%);
+    border: 1.5px solid rgba(92, 200, 255, 0.6);
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.5),
+      0 0 32px rgba(92, 200, 255, 0.28),
+      inset 0 0 42px rgba(92, 200, 255, 0.12);
+    min-height: 186px;
+    transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+  body[data-season="spring"] .hero {
+    background: linear-gradient(145deg, #0e2924 0%, #175248 55%, #0d2a25);
+    border-color: rgba(52, 211, 153, 0.68);
+    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(244,114,182,0.28), inset 0 0 42px rgba(52,211,153,0.14);
+  }
+  body[data-season="summer"] .hero {
+    background: linear-gradient(145deg, #0a274b 0%, #165a96 55%, #0c294d);
+    border-color: rgba(56, 189, 248, 0.72);
+    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(250,204,21,0.3), inset 0 0 42px rgba(56,189,248,0.16);
+  }
+  body[data-season="autumn"] .hero {
+    background: linear-gradient(145deg, #2e1808 0%, #5c3512 55%, #291406);
+    border-color: rgba(251, 146, 60, 0.72);
+    box-shadow: 0 14px 38px rgba(0,0,0,0.5), 0 0 34px rgba(251,146,60,0.3), inset 0 0 42px rgba(244,63,94,0.14);
+  }
+
+  .hero-road { position: absolute; right: -6px; top: 0; width: 235px; height: 186px; pointer-events: none; filter: drop-shadow(0 0 10px rgba(92, 200, 255, 0.35)); }
+  .hero h2 { color: rgba(255,255,255,0.85); }
+  .big {
+    font-size: 42px; font-weight: 900; letter-spacing: -1.2px; line-height: 1;
+    color: #fff;
+    text-shadow: 0 0 24px rgba(0, 255, 136, 0.55), 0 0 42px rgba(92, 200, 255, 0.35);
+  }
+  .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .green { color: var(--green); text-shadow: 0 0 12px rgba(0,255,136,0.35); }
+  .orange { color: var(--orange); text-shadow: 0 0 12px rgba(255,171,46,0.35); }
+  .red { color: var(--red); text-shadow: 0 0 12px rgba(255,77,94,0.35); }
+  .blue { color: var(--blue); text-shadow: 0 0 12px rgba(92,200,255,0.35); }
+  .yellow { color: var(--yellow); text-shadow: 0 0 12px rgba(255,225,77,0.35); }
+
+  .s-g { display: none; }
+  body[data-season="winter"] .s-winter { display: block; }
+  body[data-season="spring"] .s-spring { display: block; }
+  body[data-season="summer"] .s-summer { display: block; }
+  body[data-season="autumn"] .s-autumn { display: block; }
+
+  /* Дорожная разметка-прогресс с неоном */
+  .road-progress {
+    height: 15px; background: #0b1328; border-radius: 999px;
+    border: 1px solid rgba(92, 200, 255, 0.42);
+    overflow: hidden; margin: 12px 0 8px; position: relative;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.7), 0 0 14px rgba(92,200,255,0.18);
+  }
+  .road-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #5cc8ff, #00ff88);
+    box-shadow: 0 0 18px rgba(0, 255, 136, 0.65);
+    position: relative;
+  }
+  .road-fill::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(8,16,36,0.75) 10px 18px);
+    opacity: 0.8;
+  }
+
+  .btn {
+    width: 100%; padding: 14px; border-radius: 16px; border: none;
+    font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 8px;
+    font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .12s ease, box-shadow .2s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-p {
+    background: linear-gradient(135deg, #e0f2ff, #ffffff, #b8f5dc);
+    color: #06192a;
+    box-shadow: 0 8px 24px rgba(92, 200, 255, 0.35), 0 0 20px rgba(0, 255, 136, 0.3);
+  }
+  .btn-b {
+    background: linear-gradient(135deg, #2563eb, #38bdf8, #6366f1);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.45), 0 0 18px rgba(99, 102, 241, 0.4);
+  }
+  .btn-s {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    border: 1px solid rgba(148, 197, 255, 0.26);
+    box-shadow: inset 0 0 12px rgba(92, 200, 255, 0.06);
+  }
+  .btn-o {
+    background: rgba(255, 171, 46, 0.16);
+    color: #ffc366;
+    border: 1px solid rgba(255, 171, 46, 0.55);
+    box-shadow: 0 6px 18px rgba(255, 171, 46, 0.22);
+  }
+  .btn-pro {
+    background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
+    color: #fff;
+    box-shadow: 0 8px 26px rgba(166, 107, 255, 0.5), 0 0 22px rgba(255, 92, 184, 0.4);
+  }
+  .btn-sm { padding: 8px 12px; font-size: 12.5px; width: auto; border-radius: 12px; margin-top: 0; }
+
+  .tl-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+  .tl-badge.ok { background: rgba(0,255,136,0.16); color: var(--green); border: 1px solid rgba(0,255,136,0.5); box-shadow: 0 0 12px rgba(0,255,136,0.25); }
+  .tl-badge.warn { background: rgba(255,171,46,0.16); color: var(--orange); border: 1px solid rgba(255,171,46,0.5); box-shadow: 0 0 12px rgba(255,171,46,0.22); }
+  .tl-badge.learn { background: rgba(92,200,255,0.16); color: var(--blue); border: 1px solid rgba(92,200,255,0.5); box-shadow: 0 0 12px rgba(92,200,255,0.25); }
+  .tl-badge.new { background: rgba(148,163,184,0.14); color: #a8b6d8; border: 1px solid rgba(148,163,184,0.32); }
+
+  .tl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .tl-dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .tl-dot.warn { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
+  .tl-dot.learn { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+  .tl-dot.new { background: #7080a8; }
+
+  .topic { padding: 12px 0; border-bottom: 1px dashed rgba(148, 197, 255, 0.16); }
+  .topic:last-child { border-bottom: none; }
+  .topic-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .topic-title { font-weight: 800; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+  .topic-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
+  .topic-bar { flex: 1; height: 7px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
+  .topic-fill { height: 100%; border-radius: 999px; box-shadow: 0 0 10px currentColor; }
+
+  .q-img-wrap {
+    background: linear-gradient(180deg, #0b1735, #10204a);
+    border: 1px solid rgba(92, 200, 255, 0.35);
+    border-radius: 16px; padding: 12px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    box-shadow: inset 0 0 24px rgba(92, 200, 255, 0.12);
+  }
+  .opt {
+    width: 100%; text-align: left; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(148, 197, 255, 0.22);
+    color: var(--text); padding: 14px; border-radius: 15px; margin-top: 8px;
+    font-size: 14.5px; font-weight: 600; display: flex; gap: 10px; align-items: center;
+    font-family: inherit; transition: all .15s ease;
+  }
+  .opt .l {
+    width: 28px; height: 28px; border-radius: 9px; background: rgba(92,200,255,0.14);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 12px; flex-shrink: 0; color: var(--blue);
+  }
+  .opt.correct {
+    background: rgba(0,255,136,0.16); border-color: var(--green); color: #b8ffe0;
+    box-shadow: 0 0 18px rgba(0,255,136,0.25);
+  }
+  .opt.correct .l { background: var(--green); color: #042413; box-shadow: 0 0 10px var(--green); }
+  .opt.wrong {
+    background: rgba(255,77,94,0.16); border-color: var(--red); color: #ffc2c8;
+    box-shadow: 0 0 18px rgba(255,77,94,0.25);
+  }
+  .opt.wrong .l { background: var(--red); color: #fff; box-shadow: 0 0 10px var(--red); }
+  .opt:disabled { opacity: 0.94; }
+
+  .stat-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13.5px; }
+  .stat-bar { flex: 1; height: 7px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
+
+  /* Навигация с ярким неоном */
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 420px;
+    background: rgba(6, 10, 26, 0.96); backdrop-filter: blur(22px);
+    border-top: 1px solid rgba(92, 200, 255, 0.34);
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.55), 0 -2px 18px rgba(92,200,255,0.18);
+    display: flex; justify-content: space-around;
+    padding: 8px 4px calc(10px + env(safe-area-inset-bottom));
+    z-index: 10;
+  }
+  .nav button {
+    background: none; border: none; color: var(--muted);
+    font-size: 10px; font-weight: 800; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; padding: 5px 8px; border-radius: 14px;
+    font-family: inherit; transition: all .18s ease;
+  }
+  .nav button.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(92,200,255,0.22), rgba(0,255,136,0.16));
+    box-shadow: 0 0 16px rgba(92,200,255,0.35);
+  }
+  .nav .i { font-size: 19px; }
+
+  .ai-fab {
+    position: fixed; right: 16px; bottom: 104px;
+    background: linear-gradient(135deg, #6366f1, #38bdf8, #a66bff);
+    color: #fff; border: none; border-radius: 999px;
+    padding: 12px 16px; font-weight: 900; font-size: 13px;
+    box-shadow: 0 10px 28px rgba(99,102,241,0.55), 0 0 20px rgba(92,200,255,0.5);
+    z-index: 20; font-family: inherit;
+    animation: pulseAi 2.8s ease-in-out infinite;
+  }
+  @keyframes pulseAi {
+    0%, 100% { box-shadow: 0 10px 28px rgba(99,102,241,0.55), 0 0 18px rgba(92,200,255,0.45); }
+    50% { box-shadow: 0 10px 34px rgba(166,107,255,0.75), 0 0 28px rgba(92,200,255,0.75); }
+  }
+
+  .admin-fab {
+    position: fixed; left: 16px; bottom: 104px;
+    background: rgba(12, 18, 42, 0.92);
+    border: 1px solid rgba(255, 171, 46, 0.55);
+    color: #ffd28a; border-radius: 999px;
+    padding: 10px 14px; font-weight: 800; font-size: 12.5px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 16px rgba(255,171,46,0.25);
+    z-index: 20; font-family: inherit;
+    backdrop-filter: blur(12px);
+  }
+  .admin-fab.active {
+    background: linear-gradient(135deg, #ff9f0a, #ff4d5e);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 8px 24px rgba(255,77,94,0.5);
+  }
+
+  .sheet {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(105%);
+    width: 100%; max-width: 420px; background: #0e1633;
+    border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    transition: transform .28s ease; z-index: 50;
+    border-top: 1px solid rgba(92, 200, 255, 0.45);
+    box-shadow: 0 -20px 60px rgba(0,0,0,0.7), 0 -4px 28px rgba(92,200,255,0.22);
+    max-height: 85vh; overflow-y: auto;
+  }
+  .sheet.open { transform: translateX(-50%) translateY(0); }
+  .sheet::before {
+    content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 42px; height: 4px; background: rgba(92,200,255,0.45); border-radius: 999px;
+  }
+  .sheet h3 { margin: 10px 0 8px; font-size: 18px; color: #fff; text-shadow: 0 0 12px rgba(92,200,255,0.4); }
+  .sheet .doc-text { font-size: 13.5px; line-height: 1.6; color: #d0dcff; white-space: pre-line; }
+
+  .ad {
+    background: rgba(92, 200, 255, 0.06); border: 1px dashed rgba(92, 200, 255, 0.34);
+    border-radius: 14px; padding: 10px 12px; text-align: center; font-size: 12px;
+    color: #9ab3e0; margin-bottom: 12px;
+  }
+  .legal { text-align: center; font-size: 11px; color: #7b8bb5; margin-top: 12px; line-height: 1.5; }
+
+  .chip-row { display: flex; gap: 8px; margin: 12px 0; }
+  .chip {
+    flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(148,197,255,0.18);
+    border-radius: 15px; padding: 10px 6px; text-align: center;
+    box-shadow: inset 0 0 14px rgba(92,200,255,0.06);
+  }
+  .chip b { display: block; font-size: 19px; margin-bottom: 2px; font-weight: 900; }
+  .chip span { font-size: 10.5px; color: var(--muted); }
+
+  .admin-banner {
+    background: rgba(255, 171, 46, 0.14);
+    border: 1px solid rgba(255, 171, 46, 0.5);
+    color: #ffd58a;
+    border-radius: 14px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px;
+    line-height: 1.45;
+    box-shadow: 0 0 18px rgba(255,171,46,0.16);
+  }
+  .season-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .season-card {
+    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(148,197,255,0.16);
+    border-radius: 14px; padding: 12px 10px; text-align: center;
+    color: var(--text); font-weight: 800; font-size: 13px;
+    font-family: inherit; cursor: pointer;
+  }
+  .season-card .ico { font-size: 22px; display: block; margin-bottom: 4px; }
+  .season-card.active {
+    background: rgba(92, 200, 255, 0.18);
+    border-color: var(--blue);
+    box-shadow: 0 0 18px rgba(92, 200, 255, 0.38);
+  }
+  .season-card.wide { grid-column: span 2; }
+
+  .field {
+    width: 100%; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(148, 197, 255, 0.28);
+    border-radius: 12px; padding: 11px 12px; color: var(--text);
+    font-family: inherit; font-size: 14px; margin-top: 6px; outline: none;
+  }
+  .field:focus { border-color: var(--blue); box-shadow: 0 0 14px rgba(92,200,255,0.28); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%) translateY(20px);
+    background: #101c3f; border: 1px solid rgba(92,200,255,0.65);
+    color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: all .25s ease; z-index: 99; max-width: 90vw;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    box-shadow: 0 0 22px rgba(92,200,255,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .theory-text { font-size: 14.5px; line-height: 1.6; color: #dce6ff; user-select: text; -webkit-user-select: text; }
+  .theory-illustration {
+    margin: 10px 0 6px; background: linear-gradient(180deg, #0c1736, #10204a);
+    border: 1px solid rgba(92,200,255,0.32); border-radius: 14px; padding: 10px;
+    display: flex; justify-content: center;
+    box-shadow: inset 0 0 24px rgba(92,200,255,0.12);
+  }
+  .subtopic-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(148,197,255,0.14);
+    border-radius: 16px; padding: 14px; margin-bottom: 10px;
+  }
+  .subtopic-card h4 { font-size: 14.5px; margin-bottom: 6px; color: #fff; }
+  .explain-btn {
+    width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px;
+    background: rgba(92, 200, 255, 0.14); border: 1px solid rgba(92, 200, 255, 0.45);
+    color: #9fe0ff; font-weight: 800; font-size: 13px; font-family: inherit;
+    box-shadow: 0 0 14px rgba(92,200,255,0.16);
+  }
+
+  /* Новые элементы с неоном */
+  .goal-ring-wrap { display: flex; align-items: center; gap: 14px; }
+  .goal-ring {
+    width: 76px; height: 76px; flex-shrink: 0;
+    filter: drop-shadow(0 0 10px rgba(0, 255, 136, 0.45));
+  }
+  .q-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .tool-btn {
+    padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.24);
+    color: var(--text); font-family: inherit;
+  }
+  .tool-btn.active {
+    background: rgba(255, 225, 77, 0.18); border-color: var(--yellow); color: var(--yellow);
+    box-shadow: 0 0 14px rgba(255,225,77,0.35);
+  }
+  .timer-badge { font-variant-numeric: tabular-nums; }
+
+  .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+  .heat-cell { aspect-ratio: 1; border-radius: 6px; background: rgba(255,255,255,0.07); }
+  .heat-cell.l1 { background: rgba(0,255,136,0.28); box-shadow: 0 0 6px rgba(0,255,136,0.25); }
+  .heat-cell.l2 { background: rgba(0,255,136,0.55); box-shadow: 0 0 8px rgba(0,255,136,0.4); }
+  .heat-cell.l3 { background: rgba(0,255,136,0.8); box-shadow: 0 0 10px rgba(0,255,136,0.55); }
+  .heat-cell.l4 { background: #00ff88; box-shadow: 0 0 14px #00ff88; }
+  .heat-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .heat-legend span.box { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+
+  .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ach-card {
+    background: rgba(255,255,255,0.045); border: 1px solid rgba(148,197,255,0.14);
+    border-radius: 16px; padding: 12px; text-align: center;
+  }
+  .ach-card.unlocked {
+    border-color: rgba(255,225,77,0.55);
+    background: rgba(255,225,77,0.1);
+    box-shadow: 0 0 18px rgba(255,225,77,0.22);
+  }
+  .ach-ico { font-size: 26px; margin-bottom: 6px; }
+  .ach-card b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .ach-card span { font-size: 11px; color: var(--muted); line-height: 1.3; display: block; }
+  .ach-card.locked { opacity: 0.55; }
+
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-input {
+    width: 100%; padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,197,255,0.28);
+    color: var(--text); font-family: inherit; font-size: 14px; outline: none;
+    box-shadow: inset 0 0 14px rgba(92,200,255,0.08);
+  }
+  .search-input:focus { border-color: var(--blue); box-shadow: 0 0 16px rgba(92,200,255,0.28); }
+
+  .banner-warn {
+    background: rgba(255,171,46,0.14); border: 1px solid rgba(255,171,46,0.52);
+    color: #ffd58a; border-radius: 14px; padding: 10px 12px;
+    font-size: 12.5px; line-height: 1.45; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 0 18px rgba(255,171,46,0.18);
+  }
+
+  .avg-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13.5px; }
+  .avg-bar { flex: 1; height: 8px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
+  .avg-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--green)); box-shadow: 0 0 10px rgba(0,255,136,0.4); }
+
+  .prediction {
+    background: linear-gradient(135deg, rgba(0,255,136,0.14), rgba(92,200,255,0.12), rgba(166,107,255,0.12));
+    border: 1px solid rgba(0,255,136,0.42);
+    border-radius: 18px; padding: 16px; text-align: center;
+    box-shadow: 0 0 26px rgba(0,255,136,0.18);
+  }
+  .prediction .pct {
+    font-size: 36px; font-weight: 900; color: var(--green); line-height: 1;
+    text-shadow: 0 0 22px rgba(0,255,136,0.55);
+  }
+
+  .daily-q {
+    border-color: rgba(166, 107, 255, 0.52);
+    background: linear-gradient(135deg, rgba(166,107,255,0.14), rgba(92,200,255,0.08));
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4), 0 0 24px rgba(166,107,255,0.2);
+  }
+
+  .marathon-counter {
+    font-size: 46px; font-weight: 900; text-align: center;
+    color: var(--green);
+    text-shadow: 0 0 26px rgba(0,255,136,0.65), 0 0 48px rgba(0,255,136,0.35);
+  }
+</style>
+</head>
+<body data-season="winter">
+<div class="season-layer" id="seasonLayer"></div>
+<div class="toast" id="toast"></div>
+
+<div class="app">
+
+  <!-- 1. СЕГОДНЯ -->
+  <div class="screen active" id="s-today">
+    <div class="top">
+      <h1>Привет 👋</h1>
+      <span class="pill">14 дн. до экзамена</span>
+    </div>
+
+    <div class="card hero">
+      <svg class="hero-road" viewBox="0 0 235 182" fill="none">
+        <defs>
+          <linearGradient id="roadGrad" x1="0" y1="182" x2="0" y2="45" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <g class="s-g s-winter">
+          <path d="M4 182 Q38 146 78 128 Q60 155 46 182 Z" fill="#dbeafe" opacity="0.95"/>
+          <path d="M230 182 Q194 146 154 128 Q172 155 188 182 Z" fill="#dbeafe" opacity="0.95"/>
+          <path d="M20 182 Q50 158 82 142 Q70 162 60 182 Z" fill="#f8fafc" opacity="0.78"/>
+          <path d="M214 182 Q184 158 150 142 Q162 162 174 182 Z" fill="#f8fafc" opacity="0.78"/>
+          <circle cx="40" cy="36" r="2" fill="#fff" opacity="0.9"/>
+          <circle cx="72" cy="22" r="1.5" fill="#fff" opacity="0.7"/>
+          <circle cx="112" cy="30" r="2" fill="#fff" opacity="0.8"/>
+        </g>
+        <g class="s-g s-spring">
+          <path d="M4 182 Q38 146 78 128 Q60 155 46 182 Z" fill="#15803d"/>
+          <path d="M230 182 Q194 146 154 128 Q172 155 188 182 Z" fill="#15803d"/>
+          <path d="M10 120 Q45 95 74 74" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M34 102 Q50 86 58 96" stroke="#92400e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <circle cx="74" cy="74" r="7" fill="#f472b6"/>
+          <circle cx="62" cy="82" r="6" fill="#fbcfe8"/>
+          <circle cx="58" cy="96" r="5" fill="#f9a8d4"/>
+          <circle cx="45" cy="92" r="6" fill="#fce7f3"/>
+          <circle cx="30" cy="108" r="5" fill="#f472b6"/>
+          <path d="M214 182 Q196 152 176 138" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="176" cy="136" r="5" fill="#fbbf24"/>
+          <ellipse cx="105" cy="34" rx="3" ry="5" fill="#fbcfe8" transform="rotate(25 105 34)"/>
+        </g>
+        <g class="s-g s-summer">
+          <circle cx="196" cy="28" r="26" fill="#fde047" opacity="0.28"/>
+          <circle cx="196" cy="28" r="14" fill="#fde047"/>
+          <g stroke="#fde047" stroke-width="2.5" stroke-linecap="round" opacity="0.9">
+            <line x1="196" y1="6" x2="196" y2="11"/><line x1="196" y1="45" x2="196" y2="50"/>
+            <line x1="174" y1="28" x2="179" y2="28"/><line x1="213" y1="28" x2="218" y2="28"/>
+            <line x1="180" y1="12" x2="184" y2="16"/><line x1="208" y1="40" x2="212" y2="44"/>
+          </g>
+          <path d="M4 182 Q38 142 78 126 Q60 155 46 182 Z" fill="#16a34a"/>
+          <path d="M230 182 Q194 142 154 126 Q172 155 188 182 Z" fill="#16a34a"/>
+          <path d="M18 182 Q48 156 80 140 Q68 162 56 182 Z" fill="#22c55e" opacity="0.8"/>
+          <path d="M216 182 Q186 156 152 140 Q164 162 178 182 Z" fill="#22c55e" opacity="0.8"/>
+          <circle cx="75" cy="55" r="2.5" fill="#fef08a" opacity="0.95"/>
+        </g>
+        <g class="s-g s-autumn">
+          <path d="M4 182 Q38 148 78 130 Q60 155 46 182 Z" fill="#7c2d12"/>
+          <path d="M230 182 Q194 148 154 130 Q172 155 188 182 Z" fill="#7c2d12"/>
+          <circle cx="34" cy="166" r="10" fill="#ea580c"/><circle cx="50" cy="174" r="9" fill="#d97706"/>
+          <circle cx="64" cy="152" r="8" fill="#f59e0b"/><circle cx="44" cy="150" r="7" fill="#facc15"/>
+          <circle cx="200" cy="166" r="10" fill="#ea580c"/><circle cx="184" cy="174" r="9" fill="#b45309"/>
+          <circle cx="170" cy="152" r="8" fill="#f59e0b"/><circle cx="190" cy="148" r="7" fill="#facc15"/>
+          <path d="M228 74 Q205 86 188 96" stroke="#92400e" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <ellipse cx="188" cy="96" rx="7" ry="4" fill="#f97316" transform="rotate(-25 188 96)"/>
+          <ellipse cx="204" cy="84" rx="6" ry="3.5" fill="#facc15" transform="rotate(20 204 84)"/>
+        </g>
+        <polygon points="50,182 96,48 134,48 180,182" fill="url(#roadGrad)"/>
+        <line x1="55" y1="182" x2="97" y2="48" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+        <line x1="175" y1="182" x2="133" y2="48" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+        <line x1="115" y1="182" x2="115" y2="50" stroke="#ffffff" stroke-width="3.4" stroke-dasharray="12 14" stroke-linecap="round"/>
+        <g transform="translate(148, 28)">
+          <line x1="18" y1="36" x2="18" y2="112" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+          <g transform="translate(18, 12)">
+            <polygon points="0,-22 22,0 0,22 -22,0" fill="#f8fafc"/>
+            <polygon points="0,-17 17,0 0,17 -17,0" fill="#ffe14d"/>
+          </g>
+          <g transform="translate(18, 54)">
+            <circle cx="0" cy="0" r="16" fill="#f8fafc"/>
+            <circle cx="0" cy="0" r="13" fill="#ffffff" stroke="#ff4d5e" stroke-width="4"/>
+            <text x="0" y="5" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="900">60</text>
+          </g>
+        </g>
+        <g class="s-g s-winter">
+          <path d="M148 36 Q155 30 162 36" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M154 28 Q166 14 178 28" stroke="#ffffff" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          <path d="M156 70 Q166 59 176 70" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+
+      <h2>Прогресс подготовки</h2>
+      <div class="big">65%</div>
+      <div class="road-progress"><div class="road-fill" style="width:65%"></div></div>
+      <p style="font-size:13px;color:rgba(255,255,255,0.9)">🔥 Серия: 3 дня · ✅ 4 темы усвоено</p>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Дневная цель</h2>
+      <div class="goal-ring-wrap">
+        <svg class="goal-ring" viewBox="0 0 72 72">
+          <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7"/>
+          <circle id="goalCircle" cx="36" cy="36" r="30" fill="none" stroke="url(#goalGrad)" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"
+            transform="rotate(-90 36 36)"/>
+          <defs>
+            <linearGradient id="goalGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00ff88"/>
+              <stop offset="50%" stop-color="#5cc8ff"/>
+              <stop offset="100%" stop-color="#a66bff"/>
+            </linearGradient>
+          </defs>
+          <text id="goalNum" x="36" y="41" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">0/12</text>
+        </svg>
+        <div>
+          <p style="font-weight:900;font-size:16px" id="goalTitle">На сегодня: 12 вопросов</p>
+          <p class="muted" id="goalSub">Отвечай на вопросы — кольцо заполнится.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner-warn">
+      ⚠️ <div>Ты не занимался <b>2 дня</b>. Давай наверстаем — начни с короткой сессии.</div>
+    </div>
+
+    <div class="card daily-q">
+      <h2 style="color:#d0b3ff">🌅 Вопрос дня</h2>
+      <p id="dailyQText" style="font-size:15px;font-weight:800;margin-bottom:8px"></p>
+      <button class="btn btn-b" onclick="startDailyQuestion()">Ответить</button>
+    </div>
+
+    <div class="chip-row">
+      <div class="chip"><b class="blue" id="todayQuestions">0</b><span>вопросов сегодня</span></div>
+      <div class="chip"><b class="green">8/10</b><span>вчерашний тест</span></div>
+      <div class="chip"><b class="orange">2</b><span>слабая тема</span></div>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Новая тема</h2>
+      <p style="font-size:18px;font-weight:900">Дорожные знаки</p>
+      <p class="muted">Теория + 10 вопросов · ~15 мин</p>
+      <button class="btn btn-p" onclick="openTopic('signs')">▶ Начать занятие</button>
+    </div>
+
+    <div class="card">
+      <h2>🔁 Микс по пройденному</h2>
+      <p class="muted" style="margin-bottom:4px">10 вопросов · упор на твои ошибки</p>
+      <p style="font-size:13px;color:var(--blue);font-weight:800">3 из «Не усвоено» · 2 из банка ошибок</p>
+      <button class="btn btn-b" onclick="startMix()">▶ Начать микс</button>
+      <button class="btn btn-s" onclick="startMarathon()">🏃 Марафон (пока не ошибёшься)</button>
+    </div>
+
+    <div class="card" style="border-color:rgba(255,171,46,0.52)">
+      <h2 style="color:var(--orange)">⚠️ Слабая подтема</h2>
+      <p style="font-size:16px;font-weight:900" class="orange">Знак 3.1 «Въезд запрещён» — 4 ошибки</p>
+      <button class="btn btn-o" onclick="startTestForTopic('signs')">Прорешать сейчас</button>
+    </div>
+
+    <div class="card" id="proCardToday" style="background:linear-gradient(135deg,rgba(124,58,237,0.36),rgba(255,92,184,0.24));border-color:rgba(166,107,255,0.62);box-shadow:0 0 28px rgba(166,107,255,0.24)">
+      <h2 style="color:#d8b4fe">👑 PRO</h2>
+      <p class="muted" id="proTodayText" style="color:rgba(255,255,255,0.9);margin-bottom:8px">Симуляция экзамена · ИИ без лимита · Расширенная аналитика</p>
+      <button class="btn btn-pro" onclick="openPro()">Подробнее</button>
+    </div>
+
+    <div class="ad">📢 Реклама (заглушка) · скрывается в PRO</div>
+    <p class="legal">⚠️ Неофициальный учебный бот · тестовый режим<br>Не связан с ГАИ МВД РБ · не гарантирует сдачу</p>
+  </div>
+
+  <!-- 2. ТЕОРИЯ -->
+  <div class="screen" id="s-theory">
+    <div class="top"><h1>📚 Теория</h1><span class="pill">9 тем</span></div>
+    <div class="search-wrap">
+      <input class="search-input" id="theorySearch" placeholder="🔍 Поиск по темам и подтемам..." oninput="renderTheoryList()">
+    </div>
+    <div id="theoryList" class="card"></div>
+    <button class="btn btn-s" onclick="go('s-today')">← Назад</button>
+  </div>
+
+  <!-- 2.1. ВНУТРИ ТЕМЫ -->
+  <div class="screen" id="s-topic">
+    <div class="top">
+      <h1 id="topicTitle">📖 Тема</h1>
+      <button class="btn btn-s btn-sm" onclick="go('s-theory')">← Назад</button>
+    </div>
+    <div id="topicContent"></div>
+  </div>
+
+  <!-- 3. ТЕСТ -->
+  <div class="screen" id="s-test">
+    <div class="top">
+      <h1 id="testTitle">Вопрос 1/10</h1>
+      <span class="pill timer-badge" id="testTimer">⏱ 0с</span>
+    </div>
+    <div class="top" style="margin-top:-8px">
+      <span class="pill" id="testTopicPill">Дорожные знаки</span>
+    </div>
+    <div class="card">
+      <div class="q-img-wrap">
+        <svg width="88" height="88" viewBox="0 0 100 100">
+          <polygon points="50,6 94,50 50,94 6,50" fill="#f8fafc"/>
+          <polygon points="50,15 85,50 50,85 15,50" fill="#ffe14d"/>
+        </svg>
+        <svg width="88" height="88" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="44" fill="#f8fafc"/>
+          <circle cx="50" cy="50" r="34" fill="#ffffff" stroke="#ff4d5e" stroke-width="12"/>
+          <text x="50" y="60" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">60</text>
+        </svg>
+      </div>
+      <p id="testQuestion" style="font-size:16px;font-weight:800;line-height:1.45"></p>
+      <div class="q-tools">
+        <button class="tool-btn" id="bookmarkBtn" onclick="toggleBookmark()">⭐ В закладки</button>
+        <button class="tool-btn" onclick="openNote()">📝 Заметка</button>
+        <button class="tool-btn" onclick="openReport()">⚠ Ошибка в вопросе</button>
+      </div>
+    </div>
+    <div id="testOptions"></div>
+    <div id="testExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09);box-shadow:0 0 20px rgba(0,255,136,0.18)">
+      <h2 style="color:var(--green)">✅ Пояснение</h2>
+      <p id="testExplanationText" style="font-size:14px;line-height:1.5;color:#c8ffe4"></p>
+    </div>
+    <button id="testNextBtn" class="btn btn-p" style="display:none;margin-top:10px" onclick="nextTestQuestion()">Следующий вопрос →</button>
+    <button class="btn btn-s" style="margin-top:10px" onclick="stopTimer();go('s-today')">← Выйти</button>
+  </div>
+
+  <!-- 3.1. РЕЗУЛЬТАТ -->
+  <div class="screen" id="s-result">
+    <div class="top"><h1>Результат</h1><span class="pill" id="resultTopicPill">Дорожные знаки</span></div>
+    <div id="resultCard" class="card"></div>
+    <button class="btn btn-b" onclick="shareResult()">📤 Поделиться результатом</button>
+    <button class="btn btn-p" onclick="retryTest()">🔄 Пересдать (другие вопросы)</button>
+    <button class="btn btn-s" onclick="go('s-theory')">📖 Повторить теорию</button>
+  </div>
+
+  <!-- 4. МИКС -->
+  <div class="screen" id="s-mix">
+    <div class="top"><h1>🔁 Микс</h1><span class="pill" id="mixPill">1 / 3</span></div>
+    <div class="card" style="border-color:rgba(166,107,255,0.55);background:rgba(166,107,255,0.1);box-shadow:0 0 22px rgba(166,107,255,0.18)">
+      <h2 style="color:#d0b3ff">Вопрос подобран по ошибкам</h2>
+      <p class="muted" id="mixMeta">Вес: высокий · ошибался 3 раза · Тема: Обгон</p>
+    </div>
+    <div class="card">
+      <p id="mixQuestion" style="font-size:16px;font-weight:800"></p>
+    </div>
+    <div id="mixOptions"></div>
+    <div id="mixExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09)">
+      <h2 style="color:var(--green)">✅ Пояснение</h2>
+      <p id="mixExplanationText" style="font-size:14px;line-height:1.5;color:#c8ffe4"></p>
+    </div>
+    <button id="mixNextBtn" class="btn btn-p" style="display:none;margin-top:10px" onclick="nextMixQuestion()">Дальше →</button>
+    <button class="btn btn-s" style="margin-top:10px" onclick="go('s-today')">← Выйти</button>
+  </div>
+
+  <!-- 4.1. МАРАФОН -->
+  <div class="screen" id="s-marathon">
+    <div class="top"><h1>🏃 Марафон</h1><span class="pill" id="marathonBest">Рекорд: 0</span></div>
+    <div class="card" style="text-align:center;border-color:rgba(0,255,136,0.5);background:rgba(0,255,136,0.08);box-shadow:0 0 24px rgba(0,255,136,0.2)">
+      <h2 style="justify-content:center">Правильных подряд</h2>
+      <div class="marathon-counter" id="marathonCounter">0</div>
+    </div>
+    <div class="card">
+      <p id="marathonQuestion" style="font-size:16px;font-weight:800"></p>
+    </div>
+    <div id="marathonOptions"></div>
+    <div id="marathonExplanation" class="card" style="display:none;margin-top:12px;border-color:rgba(0,255,136,0.55);background:rgba(0,255,136,0.09)">
+      <h2 style="color:var(--green)">✅ Пояснение</h2>
+      <p id="marathonExplanationText" style="font-size:14px;line-height:1.5;color:#c8ffe4"></p>
+    </div>
+    <button id="marathonNextBtn" class="btn btn-p" style="display:none;margin-top:10px" onclick="nextMarathon()">Дальше →</button>
+    <button class="btn btn-s" style="margin-top:10px" onclick="go('s-today')">← Выйти</button>
+  </div>
+
+  <!-- 5. СТАТИСТИКА -->
+  <div class="screen" id="s-stats">
+    <div class="top"><h1>📊 Статистика</h1><span class="pill">за всё время</span></div>
+
+    <div class="card">
+      <h2>Усвоение тем</h2>
+      <p class="muted" style="line-height:2">
+        <span class="green" style="font-weight:800">● Усвоено:</span> 4 темы<br>
+        <span class="orange" style="font-weight:800">● Не усвоено:</span> 2 темы<br>
+        <span class="blue" style="font-weight:800">● Изучается:</span> 1 тема<br>
+        <span style="font-weight:800">○ Не начато:</span> 2 темы
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Слабые подтемы</h2>
+      <p class="muted" style="line-height:1.9">
+        • <span class="orange" style="font-weight:800">знак 3.1 «Въезд запрещён»</span> — 4 ошибки<br>
+        • <span class="orange" style="font-weight:800">перекрёсток равнозначных</span> — 3 ошибки<br>
+        • <span class="orange" style="font-weight:800">обгон на подъёме</span> — 2 ошибки
+      </p>
+      <button class="btn btn-o" onclick="startTestForTopic('signs')">Прорешать все</button>
+      <button class="btn btn-b" onclick="startMix()">Микс по слабым</button>
+    </div>
+
+    <div class="card">
+      <h2>📕 Работа над ошибками</h2>
+      <div id="wrongList"></div>
+      <button class="btn btn-o" onclick="startWrongOnly()">Прорешать только ошибки</button>
+    </div>
+
+    <div class="card">
+      <h2>⏱ Среднее время ответа</h2>
+      <div class="stat-row"><span style="width:110px">Знаки</span><div class="stat-bar"><div style="width:62%;height:100%;background:var(--blue);border-radius:999px;box-shadow:0 0 10px var(--blue)"></div></div><span class="muted">9с</span></div>
+      <div class="stat-row"><span style="width:110px">Перекрёстки</span><div class="stat-bar"><div style="width:84%;height:100%;background:var(--orange);border-radius:999px;box-shadow:0 0 10px var(--orange)"></div></div><span class="muted">14с</span></div>
+      <div class="stat-row"><span style="width:110px">Обгон</span><div class="stat-bar"><div style="width:95%;height:100%;background:var(--red);border-radius:999px;box-shadow:0 0 10px var(--red)"></div></div><span class="muted">18с</span></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Ты vs среднее</h2>
+      <div class="avg-row"><span style="width:110px">Знаки</span><div class="avg-bar"><div class="avg-fill" style="width:82%"></div></div><span class="green" style="font-weight:800">82%</span></div>
+      <div class="avg-row"><span style="width:110px">Перекрёстки</span><div class="avg-bar"><div class="avg-fill" style="width:61%"></div></div><span class="orange" style="font-weight:800">61%</span></div>
+      <p class="muted" style="margin-top:6px">Средний пользователь: 74% по знакам, 68% по перекрёсткам.</p>
+    </div>
+
+    <div class="prediction">
+      <h2 style="justify-content:center;color:var(--muted)">Прогноз готовности</h2>
+      <div class="pct">78%</div>
+      <p class="muted" style="margin-top:6px">Слабое место — перекрёстки. Подтяни до 85% — шансы сдать высокие.</p>
+    </div>
+
+    <button class="btn btn-s" style="margin-top:12px" onclick="go('s-calendar')">📅 Календарь активности</button>
+    <button class="btn btn-s" onclick="go('s-achievements')">🏆 Достижения</button>
+  </div>
+
+  <!-- 6. ЕЩЁ -->
+  <div class="screen" id="s-more">
+    <div class="top"><h1>⚙️ Ещё</h1></div>
+
+    <div class="card" id="proCardMore" style="background:linear-gradient(135deg,rgba(124,58,237,0.36),rgba(255,92,184,0.24));border-color:rgba(166,107,255,0.62);box-shadow:0 0 26px rgba(166,107,255,0.22)">
+      <h2 style="color:#d8b4fe">👑 Pro-доступ</h2>
+      <p id="proStatusText" style="font-weight:900;font-size:17px">Статус: FREE</p>
+      <p class="muted" style="color:rgba(255,255,255,0.85)">Симуляция экзамена, ИИ без лимита, расширенная аналитика. Pro выдаётся вручную администратором.</p>
+      <button class="btn btn-pro" onclick="openPro()">Подробнее о Pro</button>
+    </div>
+
+    <div class="card">
+      <h2>📌 Мои закладки</h2>
+      <div id="bookmarksList"></div>
+      <button class="btn btn-s" onclick="go('s-bookmarks')">Открыть все закладки</button>
+    </div>
+
+    <div class="card">
+      <h2>Настройки</h2>
+      <p class="muted" style="line-height:1.9">
+        🕐 Уведомления: <b>Утро, Вечер</b><br>
+        📅 Экзамен: <b>25.12.2026</b><br>
+        🎨 Оформление: <b id="seasonUserLabel">Зима (глобально)</b>
+      </p>
+      <button class="btn btn-s" style="margin-top:8px" onclick="openSettings()">Изменить настройки</button>
+      <button class="btn btn-s" style="margin-top:8px" onclick="openAdmin()">🛠 Панель администратора (демо)</button>
+    </div>
+
+    <div class="card">
+      <h2>📄 Документы и источники</h2>
+      <button class="btn btn-s" style="margin-top:4px" onclick="openDoc('terms')">Пользовательское соглашение</button>
+      <button class="btn btn-s" onclick="openDoc('privacy')">Политика конфиденциальности</button>
+      <button class="btn btn-s" onclick="openDoc('offer')">Оферта</button>
+      <button class="btn btn-s" onclick="openDoc('sources')">Источники и лицензии картинок</button>
+    </div>
+
+    <div class="card">
+      <h2>📤 Данные и обратная связь</h2>
+      <button class="btn btn-s" onclick="exportData()">📥 Экспортировать мои данные</button>
+      <button class="btn btn-s" onclick="openFeedback()">✉️ Написать администратору</button>
+    </div>
+
+    <div class="card" style="border-color:rgba(255,77,94,0.5)">
+      <h2 style="color:var(--red)">Данные</h2>
+      <button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="openDeleteConfirm()">🗑 Удалить все мои данные (/delete)</button>
+    </div>
+
+    <p class="legal">⚠️ Неофициальный учебный бот. Не связан с ГАИ МВД РБ, ADrive или «Новым поворотом». Материалы носят справочный характер и не гарантируют сдачу экзамена.</p>
+  </div>
+
+  <!-- 6.1. ЗАКЛАДКИ -->
+  <div class="screen" id="s-bookmarks">
+    <div class="top">
+      <h1>📌 Закладки</h1>
+      <button class="btn btn-s btn-sm" onclick="go('s-more')">← Назад</button>
+    </div>
+    <div id="bookmarksFullList"></div>
+  </div>
+
+  <!-- 6.2. КАЛЕНДАРЬ -->
+  <div class="screen" id="s-calendar">
+    <div class="top">
+      <h1>📅 Активность</h1>
+      <button class="btn btn-s btn-sm" onclick="go('s-stats')">← Назад</button>
+    </div>
+    <div class="card">
+      <h2>Последние 5 недель</h2>
+      <div class="heatmap" id="heatmap"></div>
+      <div class="heat-legend">
+        <span class="box" style="background:rgba(255,255,255,0.07)"></span>0
+        <span class="box" style="background:rgba(0,255,136,0.28)"></span>1–3
+        <span class="box" style="background:rgba(0,255,136,0.55)"></span>4–7
+        <span class="box" style="background:rgba(0,255,136,0.8)"></span>8–11
+        <span class="box" style="background:#00ff88"></span>12+
+      </div>
+    </div>
+    <div class="card">
+      <h2>Итоги</h2>
+      <p class="muted" style="line-height:1.9">
+        🔥 Текущая серия: <b class="green">3 дня</b><br>
+        🏆 Лучшая серия: <b>7 дней</b><br>
+        ✅ Активных дней за месяц: <b>18</b><br>
+        📈 Пропущено: <b class="orange">2 дня</b>
+      </p>
+    </div>
+  </div>
+
+  <!-- 6.3. ДОСТИЖЕНИЯ -->
+  <div class="screen" id="s-achievements">
+    <div class="top">
+      <h1>🏆 Достижения</h1>
+      <button class="btn btn-s btn-sm" onclick="go('s-stats')">← Назад</button>
+    </div>
+    <div class="card">
+      <h2>Открыто 6 из 12</h2>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+  </div>
+
+  <!-- 7. АДМИН -->
+  <div class="screen" id="s-admin">
+    <div class="top">
+      <h1>🛠 Админ-панель</h1>
+      <button class="btn btn-s btn-sm" onclick="exitAdmin()">👁 Пользователь</button>
+    </div>
+    <div class="admin-banner">
+      🔒 <b>Только для администраторов.</b> Сейчас открыт демо-предпросмотр.
+    </div>
+    <div class="card">
+      <h2>🎨 Сезон оформления (для всех)</h2>
+      <div class="season-grid">
+        <button class="season-card" data-s="winter" onclick="setGlobalSeason('winter')"><span class="ico">❄️</span>Зима</button>
+        <button class="season-card" data-s="spring" onclick="setGlobalSeason('spring')"><span class="ico">🌸</span>Весна</button>
+        <button class="season-card" data-s="summer" onclick="setGlobalSeason('summer')"><span class="ico">☀️</span>Лето</button>
+        <button class="season-card" data-s="autumn" onclick="setGlobalSeason('autumn')"><span class="ico">🍂</span>Осень</button>
+        <button class="season-card wide" data-s="auto" onclick="setGlobalSeason('auto')"><span class="ico">🔄</span>Авто (по календарю)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🤖 Проверка актуальности ПДД</h2>
+      <p class="muted">ИИ сверит базу с <b>mvd.gov.by</b> и <b>pravo.by</b>.</p>
+      <button class="btn btn-p" id="aiCheckBtn" onclick="runAICheck()">🔍 Проверить изменения</button>
+      <div id="aiCheckResult" style="display:none;margin-top:10px;padding:10px;border-radius:12px;font-size:13px;line-height:1.5"></div>
+    </div>
+    <div class="card">
+      <h2>📢 Ручная рассылка всем</h2>
+      <input class="field" id="broadcastInput" placeholder="Текст сообщения...">
+      <button class="btn btn-b" onclick="sendBroadcast()">Отправить всем</button>
+    </div>
+    <div class="card">
+      <h2>✉️ Личное сообщение</h2>
+      <input class="field" id="dmUserInput" placeholder="Telegram ID или @username">
+      <input class="field" id="dmTextInput" placeholder="Текст сообщения..." style="margin-top:8px">
+      <button class="btn btn-s" onclick="sendDM()">Отправить лично</button>
+    </div>
+    <div class="card">
+      <h2>👑 Выдать Pro вручную</h2>
+      <input class="field" id="proUserInput" placeholder="Telegram ID или @username">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <select class="field" id="proDaysInput" style="margin-top:0">
+          <option value="7">7 дней</option>
+          <option value="30" selected>30 дней</option>
+          <option value="90">90 дней</option>
+        </select>
+        <button class="btn btn-pro" style="margin-top:0;flex:1" onclick="grantPro()">Выдать Pro</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📈 Система (демо)</h2>
+      <p class="muted" style="line-height:1.8">
+        Пользователей: <b>128</b><br>
+        Активных сегодня: <b>43</b><br>
+        Pro-подписок: <b id="proCount">7</b><br>
+        Сезон: <b id="adminSeasonStatus">Зима</b>
+      </p>
+    </div>
+  </div>
+
+  <!-- НАВИГАЦИЯ -->
+  <div class="nav">
+    <button class="active" onclick="go('s-today',this)"><span class="i">🏠</span>Сегодня</button>
+    <button onclick="goTheory(this)"><span class="i">📚</span>Теория</button>
+    <button onclick="goTestFromNav(this)"><span class="i">✏️</span>Тест</button>
+    <button onclick="go('s-stats',this)"><span class="i">📊</span>Статистика</button>
+    <button onclick="go('s-more',this)"><span class="i">⚙️</span>Ещё</button>
+  </div>
+
+  <button class="admin-fab" id="adminFab" onclick="toggleAdminView()">🛠 Админ (тест)</button>
+  <button class="ai-fab" onclick="openAI()">💡 ИИ</button>
+
+  <div class="sheet" id="sheet">
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<script>
+/* ===== ГЛОБАЛЬНЫЕ ДАННЫЕ ===== */
+const SEASON_NAMES = { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" };
+let globalSeasonMode = "winter";
+let userPlan = "free";
+let currentView = "user";
+
+let dailyGoal = 12;
+let dailyDone = 0;
+let bookmarks = [];
+let notes = {};
+let wrongQuestions = [];
+let activity = {};
+let achievements = [
+  { id: 'first_test', title: 'Первый тест', desc: 'Сдать первый тест', ico: '🎯', unlocked: true },
+  { id: 'streak_3', title: '3 дня подряд', desc: 'Не пропускать 3 дня', ico: '🔥', unlocked: true },
+  { id: 'streak_7', title: 'Неделя', desc: '7 дней подряд', ico: '⚡', unlocked: false },
+  { id: 'no_mistakes', title: 'Без ошибок', desc: 'Тест на 10/10', ico: '💎', unlocked: true },
+  { id: 'signs_all', title: 'Знаток знаков', desc: 'Все знаки усвоены', ico: '🚸', unlocked: false },
+  { id: 'marathon_10', title: 'Марафонец', desc: '10 правильных подряд', ico: '🏃', unlocked: false },
+  { id: 'mix_master', title: 'Мастер микса', desc: 'Микс на 10/10', ico: '🔁', unlocked: true },
+  { id: 'week_5', title: 'Пять дней', desc: 'Заниматься 5 дней', ico: '📅', unlocked: true },
+  { id: 'hundred', title: '100 вопросов', desc: 'Ответить на 100 вопросов', ico: '💯', unlocked: true },
+  { id: 'bookmarker', title: 'Коллекционер', desc: '5 закладок', ico: '📌', unlocked: false },
+  { id: 'night_owl', title: 'Сова', desc: 'Заниматься после 23:00', ico: '🦉', unlocked: false },
+  { id: 'pro', title: 'Pro-пользователь', desc: 'Получить Pro', ico: '👑', unlocked: false }
+];
+
+/* ===== СЕЗОНЫ ===== */
+function detectSeason() {
+  const m = new Date().getMonth();
+  if (m === 11 || m <= 1) return "winter";
+  if (m >= 2 && m <= 4) return "spring";
+  if (m >= 5 && m <= 7) return "summer";
+  return "autumn";
+}
+function resolveSeason(mode) { return mode === "auto" ? detectSeason() : mode; }
+function setGlobalSeason(mode) {
+  globalSeasonMode = mode;
+  const actual = resolveSeason(mode);
+  document.body.dataset.season = actual;
+  renderParticles(actual);
+  updateSeasonLabels(mode, actual);
+  showToast("Сезон для всех: " + SEASON_NAMES[actual] + (mode === "auto" ? " (авто)" : ""));
+}
+function updateSeasonLabels(mode, actual) {
+  const userLbl = document.getElementById('seasonUserLabel');
+  if (userLbl) userLbl.textContent = SEASON_NAMES[actual] + (mode === 'auto' ? ' (авто)' : ' (глобально)');
+  const adminLbl = document.getElementById('adminSeasonStatus');
+  if (adminLbl) adminLbl.textContent = SEASON_NAMES[actual] + (mode === 'auto' ? ' (авто)' : '');
+  document.querySelectorAll('.season-card').forEach(btn => btn.classList.toggle('active', btn.dataset.s === mode));
+}
+function renderParticles(season) {
+  const layer = document.getElementById('seasonLayer');
+  layer.innerHTML = '';
+  const count = season === 'winter' ? 34 : season === 'autumn' ? 24 : season === 'spring' ? 26 : 20;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.animationDelay = (-Math.random() * 10) + 's';
+    if (season === 'winter') {
+      const s = 2 + Math.random() * 4;
+      el.style.width = s + 'px'; el.style.height = s + 'px';
+      el.style.borderRadius = '50%'; el.style.background = '#e0f2ff';
+      el.style.boxShadow = '0 0 10px rgba(147, 197, 253, 0.95)';
+      el.style.animationDuration = (5 + Math.random() * 8) + 's';
+    } else if (season === 'spring') {
+      const s = 5 + Math.random() * 5;
+      el.style.width = s + 'px'; el.style.height = (s * 0.7) + 'px';
+      el.style.borderRadius = '60% 20% 60% 20%';
+      el.style.background = ['#ff5cb8','#fbcfe8','#f9a8d4','#f472b6'][i % 4];
+      el.style.boxShadow = '0 0 10px rgba(244, 114, 182, 0.65)';
+      el.style.animationDuration = (7 + Math.random() * 9) + 's';
+    } else if (season === 'summer') {
+      const s = 2.5 + Math.random() * 3.5;
+      el.style.width = s + 'px'; el.style.height = s + 'px';
+      el.style.borderRadius = '50%'; el.style.background = '#ffe14d';
+      el.style.boxShadow = '0 0 12px rgba(255, 225, 77, 0.9)';
+      el.style.animationDuration = (9 + Math.random() * 10) + 's';
+    } else {
+      const s = 6 + Math.random() * 6;
+      el.style.width = s + 'px'; el.style.height = (s * 0.6) + 'px';
+      el.style.borderRadius = '0 70% 0 70%';
+      el.style.background = ['#fb923c','#ff6b35','#ffe14d','#f97316'][i % 4];
+      el.style.boxShadow = '0 0 10px rgba(251, 146, 60, 0.65)';
+      el.style.animationDuration = (6 + Math.random() * 8) + 's';
+    }
+    layer.appendChild(el);
+  }
+}
+
+/* ===== UI ===== */
+function openSheet(title, bodyHtml, actionsHtml = "") {
+  const c = document.getElementById('sheetContent');
+  c.innerHTML = `<h3>${title}</h3><div class="doc-text">${bodyHtml}</div><div style="margin-top:14px">${actionsHtml}</div>
+    <button class="btn btn-s" style="margin-top:8px" onclick="closeSheet()">Закрыть</button>`;
+  document.getElementById('sheet').classList.add('open');
+}
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function go(id, btn) {
+  currentView = 'user';
+  const fab = document.getElementById('adminFab');
+  if (fab) { fab.textContent = '🛠 Админ (тест)'; fab.classList.remove('active'); }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ===== ДОКУМЕНТЫ ===== */
+const DOCS = {
+  terms: `ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ
+
+1. Бот является неофициальным учебным тренажёром по ПДД РБ и не связан с ГАИ МВД РБ, ADrive или «Новым поворотом».
+2. Материалы предоставляются «как есть», без гарантий сдачи экзамена.
+3. Запрещено перепродавать контент, взламывать сервис и использовать его в коммерческих целях без разрешения.
+4. Администратор может обновлять условия; новая версия показывается при следующем входе.`,
+  privacy: `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
+
+Мы храним: Telegram ID, имя из Telegram, дату экзамена, ответы и статистику, настройки уведомлений.
+Цель: работа плана подготовки, статистики и напоминаний.
+Мы не передаём данные третьим лицам и не продаём их.
+Вы можете удалить все данные командой /delete или кнопкой в приложении.
+Контакт администратора: @your_admin.`,
+  offer: `ПУБЛИЧНАЯ ОФЕРТА
+
+Предмет: доступ к учебным материалам и функциям бота.
+Сейчас сервис бесплатный. Условия Pro появятся отдельным документом.
+Акцепт: нажатие «Принимаю» означает согласие с условиями.
+Ответственность: сервис не отвечает за результат экзамена и перерывы в работе.`,
+  sources: `ИСТОЧНИКИ И ЛИЦЕНЗИИ
+
+Текст ПДД РБ: Указ Президента № 551 с изм. № 295 (pravo.by, mvd.gov.by).
+Дорожные знаки: Wikimedia Commons (Public Domain / CC-BY-SA).
+Иллюстрации ситуаций: сгенерированы/нарисованы специально для проекта.
+Список авторов и лицензий ведётся в файле LICENSES.md.`
+};
+function openDoc(key) { openSheet("📄 Документ", DOCS[key] || "Текст недоступен"); }
+
+function openSettings() {
+  openSheet("⚙️ Настройки",
+    `Дата экзамена: <input class="field" id="setExamDate" value="25.12.2026">
+     <p class="muted" style="margin-top:8px">Уведомления: Утро (08–10), Вечер (18–21)</p>`,
+    `<button class="btn btn-p" onclick="saveSettings()">Сохранить</button>`);
+}
+function saveSettings() { closeSheet(); showToast("Настройки сохранены (демо)"); }
+
+function openDeleteConfirm() {
+  openSheet("🗑 Удалить все данные?",
+    `Будут удалены: профиль, дата экзамена, статистика, ответы, настройки уведомлений.<br><br><b>Это необратимо.</b>`,
+    `<button class="btn btn-o" style="color:var(--red);border-color:rgba(255,77,94,0.6);background:rgba(255,77,94,0.14)" onclick="confirmDelete()">🗑 Да, удалить всё</button>`);
+}
+function confirmDelete() { closeSheet(); showToast("✅ Все данные удалены (демо)"); }
+
+function openPro() {
+  openSheet("👑 Pro-доступ",
+    `Что даёт Pro:<br>• Симуляция экзамена (10 вопросов с таймером)<br>• ИИ-объяснялка без лимита<br>• Объяснение по картинке<br>• Расширенная аналитика<br>• Без рекламы<br><br><b>Сейчас функционал Pro в разработке.</b>`,
+    `<button class="btn btn-pro" onclick="closeSheet();showToast('Оплата пока не подключена')">Оформить Pro (скоро)</button>`);
+}
+
+function openAI() {
+  openSheet("💡 ИИ-объяснялка",
+    `Выдели слово или фразу в тексте/вопросе — ИИ объяснит в пределах ПДД РБ и укажет пункт. В тесте не подсказывает правильный ответ.<br><br><b>Пример:</b><br>«Знак 2.1 “Главная дорога” даёт преимущество проезда перекрёстков (п. 5.1 ПДД)».`);
+}
+
+function openFeedback() {
+  openSheet("✉️ Написать администратору",
+    `<textarea class="field" id="feedbackText" rows="4" placeholder="Опиши проблему или предложение..."></textarea>`,
+    `<button class="btn btn-b" onclick="sendFeedback()">Отправить</button>`);
+}
+function sendFeedback() {
+  const t = document.getElementById('feedbackText').value.trim();
+  if (!t) return showToast('Напиши сообщение');
+  closeSheet();
+  showToast('✉️ Сообщение отправлено администратору');
+}
+
+function exportData() { showToast('📥 Данные выгружены (демо: JSON)'); }
+
+/* ===== АДМИН ===== */
+function openAdmin() {
+  currentView = 'admin';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-admin').classList.add('active');
+  const fab = document.getElementById('adminFab');
+  fab.textContent = '👁 Юзер (превью)'; fab.classList.add('active');
+  window.scrollTo(0, 0);
+}
+function exitAdmin() {
+  currentView = 'user';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-today').classList.add('active');
+  const fab = document.getElementById('adminFab');
+  fab.textContent = '🛠 Админ (тест)'; fab.classList.remove('active');
+  document.querySelectorAll('.nav button').forEach((b, i) => b.classList.toggle('active', i === 0));
+  window.scrollTo(0, 0);
+}
+function toggleAdminView() { currentView === 'admin' ? exitAdmin() : openAdmin(); }
+
+function runAICheck() {
+  const btn = document.getElementById('aiCheckBtn');
+  const res = document.getElementById('aiCheckResult');
+  btn.textContent = '⏳ Проверяю mvd.gov.by / pravo.by...';
+  btn.disabled = true; res.style.display = 'none';
+  setTimeout(() => {
+    btn.textContent = '🔍 Проверить изменения'; btn.disabled = false;
+    res.style.display = 'block';
+    res.style.background = 'rgba(0,255,136,0.14)';
+    res.style.border = '1px solid rgba(0,255,136,0.5)';
+    res.style.color = '#b8ffe0';
+    res.innerHTML = '✅ <b>Проверка завершена.</b><br>Официальный текст ПДД РБ актуален. Расхождений не найдено.';
+    showToast('ИИ: изменений не найдено');
+  }, 1600);
+}
+function sendBroadcast() {
+  const inp = document.getElementById('broadcastInput');
+  const val = inp.value.trim();
+  if (!val) return showToast('Введи текст рассылки');
+  inp.value = ''; showToast('📢 Рассылка отправлена 128 пользователям');
+}
+function sendDM() {
+  const u = document.getElementById('dmUserInput').value.trim();
+  const t = document.getElementById('dmTextInput').value.trim();
+  if (!u || !t) return showToast('Укажи пользователя и текст');
+  document.getElementById('dmTextInput').value = '';
+  showToast('✉️ Личное сообщение отправлено ' + u);
+}
+function grantPro() {
+  const u = document.getElementById('proUserInput').value.trim();
+  const d = document.getElementById('proDaysInput').value;
+  if (!u) return showToast('Укажи ID или @username');
+  document.getElementById('proUserInput').value = '';
+  userPlan = 'pro';
+  document.getElementById('proStatusText').textContent = 'Статус: PRO (выдан вручную)';
+  document.getElementById('proTodayText').textContent = 'Вам выдан Pro-доступ. Симуляция экзамена появится в ближайшем обновлении.';
+  document.getElementById('proCount').textContent = '8';
+  showToast('👑 Пользователю ' + u + ' выдан Pro на ' + d + ' дн.');
+}
+
+/* ===== ТЕОРИЯ ===== */
+const THEORY_DATA = [
+  { id: 'terms', title: 'Термины и общие положения', status: 'mastered',
+    subtopics: [
+      { title: 'Основные понятия', text: '«Обгон» — опережение движущегося транспортного средства, связанное с выездом на полосу встречного движения. «Остановка» — преднамеренное прекращение движения до 5 минут. «Стоянка» — прекращение движения более 5 минут.' },
+      { title: 'Преимущество и «уступить дорогу»', text: '«Уступить дорогу» — не создавать помех участникам, имеющим преимущество. Преимущество — право на первоочередное движение.' }
+    ]
+  },
+  { id: 'rights', title: 'Права и обязанности участников', status: 'not_started',
+    subtopics: [
+      { title: 'Обязанности водителя', text: 'Водитель обязан иметь при себе водительское удостоверение, документы на ТС, страховку. Перед выездом проверить техническое состояние.' },
+      { title: 'Обязанности пешеходов', text: 'Пешеходы должны двигаться по тротуарам, переходить дорогу по пешеходным переходам, убедившись в безопасности.' }
+    ]
+  },
+  { id: 'signs', title: 'Дорожные знаки', status: 'mastered', illustration: 'signs',
+    subtopics: [
+      { title: 'Знаки приоритета', text: '2.1 «Главная дорога» даёт преимущество на перекрёстках. 2.4 «Уступите дорогу» обязывает уступить. 2.5 «Движение без остановки запрещено».' },
+      { title: 'Запрещающие знаки', text: '3.1 «Въезд запрещён» (кирпич) запрещает въезд. 3.2 «Движение запрещено» — движение всех ТС в обоих направлениях. 3.24 ограничивает скорость.' }
+    ]
+  },
+  { id: 'markings', title: 'Дорожная разметка', status: 'learning', illustration: 'markings',
+    subtopics: [
+      { title: 'Горизонтальная разметка', text: 'Белая сплошная линия разделяет потоки и запрещает пересечение. Прерывистая линия разрешает перестроение. Жёлтая линия — запрет остановки/стоянки.' },
+      { title: 'Вертикальная разметка', text: 'Чёрно-белые полосы на опорах мостов и ограждениях для обозначения препятствий.' }
+    ]
+  },
+  { id: 'traffic', title: 'Светофоры и регулировщик', status: 'not_started', illustration: 'traffic',
+    subtopics: [
+      { title: 'Сигналы светофора', text: 'Красный — движение запрещено. Жёлтый — запрещает, кроме случаев, когда остановиться нельзя. Зелёный — разрешает движение. Мигающий жёлтый — внимание.' },
+      { title: 'Регулировщик', text: 'Если рука поднята вверх — движение всех ТС запрещено. Вытянутая рука вперёд — со стороны груди можно ехать направо, со стороны спины — запрещено.' }
+    ]
+  },
+  { id: 'crossings', title: 'Проезд перекрёстков', status: 'not_mastered', illustration: 'crossings',
+    subtopics: [
+      { title: 'Равнозначные перекрёстки', text: 'На перекрёстке равнозначных дорог водитель обязан уступить тому, кто приближается справа.' },
+      { title: 'Нерегулируемые перекрёстки', text: 'На перекрёстке неравнозначных дорог водитель на второстепенной дороге уступает тем, кто движется по главной.' }
+    ]
+  },
+  { id: 'maneuvers', title: 'Манёвры, остановка, стоянка', status: 'not_mastered',
+    subtopics: [
+      { title: 'Обгон', text: 'Обгон запрещён на подъёме с ограниченной видимостью, на пешеходных переходах, на перекрёстках без преимущества.' },
+      { title: 'Остановка и стоянка', text: 'Остановка запрещена на пешеходных переходах, ближе 5 м перед ними, на мостах, в тоннелях.' }
+    ]
+  },
+  { id: 'special', title: 'Особые условия движения', status: 'not_started',
+    subtopics: [
+      { title: 'Железнодорожные переезды', text: 'Перед переездом необходимо убедиться в отсутствии приближающегося поезда. Остановка на переезде запрещена.' },
+      { title: 'Автомагистрали', text: 'На автомагистралях запрещены остановка, разворот, движение задним ходом, учебная езда.' }
+    ]
+  },
+  { id: 'other', title: 'Иные дисциплины', status: 'not_started',
+    subtopics: [
+      { title: 'Первая помощь', text: 'При ДТП необходимо остановить кровотечение, обеспечить проходимость дыхательных путей, вызвать скорую помощь.' },
+      { title: 'Административная ответственность', text: 'За нарушение ПДД предусмотрены штрафы, лишение права управления, административный арест.' }
+    ]
+  }
+];
+
+function getIllustration(type) {
+  if (type === 'signs') {
+    return `<div class="theory-illustration">
+      <svg width="160" height="80" viewBox="0 0 160 80">
+        <polygon points="30,10 50,30 30,50 10,30" fill="#f8fafc"/>
+        <polygon points="30,15 45,30 30,45 15,30" fill="#ffe14d"/>
+        <circle cx="100" cy="30" r="20" fill="#f8fafc"/>
+        <circle cx="100" cy="30" r="15" fill="#fff" stroke="#ff4d5e" stroke-width="5"/>
+        <text x="100" y="36" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="900">60</text>
+      </svg>
+    </div>`;
+  }
+  if (type === 'markings') {
+    return `<div class="theory-illustration">
+      <svg width="220" height="80" viewBox="0 0 220 80">
+        <rect x="0" y="20" width="220" height="40" fill="#1e293b"/>
+        <line x1="0" y1="20" x2="220" y2="20" stroke="#f8fafc" stroke-width="3"/>
+        <line x1="0" y1="60" x2="220" y2="60" stroke="#f8fafc" stroke-width="3"/>
+        <line x1="10" y1="40" x2="210" y2="40" stroke="#ffe14d" stroke-width="3" stroke-dasharray="12 10"/>
+      </svg>
+    </div>`;
+  }
+  if (type === 'traffic') {
+    return `<div class="theory-illustration">
+      <svg width="120" height="80" viewBox="0 0 120 80">
+        <rect x="45" y="5" width="30" height="70" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+        <circle cx="60" cy="20" r="9" fill="#ff4d5e"/>
+        <circle cx="60" cy="40" r="9" fill="#ffe14d"/>
+        <circle cx="60" cy="60" r="9" fill="#00ff88"/>
+      </svg>
+    </div>`;
+  }
+  if (type === 'crossings') {
+    return `<div class="theory-illustration">
+      <svg width="200" height="90" viewBox="0 0 200 90">
+        <rect x="0" y="35" width="200" height="20" fill="#1e293b"/>
+        <rect x="90" y="0" width="20" height="90" fill="#1e293b"/>
+        <line x1="0" y1="45" x2="200" y2="45" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
+        <line x1="100" y1="0" x2="100" y2="90" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 8"/>
+        <circle cx="60" cy="45" r="8" fill="#5cc8ff"/>
+        <circle cx="140" cy="45" r="8" fill="#ffab2e"/>
+      </svg>
+    </div>`;
+  }
+  return '';
+}
+
+function renderTheoryList() {
+  const list = document.getElementById('theoryList');
+  const q = (document.getElementById('theorySearch')?.value || '').trim().toLowerCase();
+  list.innerHTML = '';
+  const filtered = THEORY_DATA.filter(t => {
+    if (!q) return true;
+    if (t.title.toLowerCase().includes(q)) return true;
+    return t.subtopics.some(s => s.title.toLowerCase().includes(q) || s.text.toLowerCase().includes(q));
+  });
+  if (!filtered.length) {
+    list.innerHTML = `<p class="muted" style="text-align:center;padding:20px 0">Ничего не найдено</p>`;
+    return;
+  }
+  filtered.forEach(t => {
+    const statusMap = {
+      mastered: { label: '✓ Усвоено', cls: 'ok', dot: 'ok', action: 'Повторить', fn: `openTopic('${t.id}')` },
+      not_mastered: { label: '⚠ Не усвоено', cls: 'warn', dot: 'warn', action: 'Пересдать', fn: `startTestForTopic('${t.id}')` },
+      learning: { label: '📖 Изучается', cls: 'learn', dot: 'learn', action: 'Продолжить', fn: `openTopic('${t.id}')` },
+      not_started: { label: 'Не начато', cls: 'new', dot: 'new', action: 'Начать', fn: `openTopic('${t.id}')` }
+    };
+    const s = statusMap[t.status] || statusMap.not_started;
+    const progress = t.status === 'mastered' ? 100 : t.status === 'learning' ? 40 : t.status === 'not_mastered' ? 30 : 0;
+    const color = t.status === 'mastered' ? 'var(--green)' : t.status === 'not_mastered' ? 'var(--orange)' : t.status === 'learning' ? 'var(--blue)' : 'transparent';
+    const div = document.createElement('div');
+    div.className = 'topic';
+    div.innerHTML = `
+      <div class="topic-head">
+        <span class="topic-title"><span class="tl-dot ${s.dot}"></span>${t.title}</span>
+        <span class="tl-badge ${s.cls}">${s.label}</span>
+      </div>
+      <div class="topic-foot">
+        <div class="topic-bar"><div class="topic-fill" style="width:${progress}%;background:${color};color:${color}"></div></div>
+        <button class="btn ${t.status==='not_mastered'?'btn-o':'btn-s'} btn-sm" onclick="${s.fn}">${s.action}</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function goTheory(btn) {
+  renderTheoryList();
+  go('s-theory', btn);
+}
+
+function openTopic(id) {
+  const topic = THEORY_DATA.find(t => t.id === id);
+  if (!topic) return;
+  if (topic.status === 'not_started') topic.status = 'learning';
+  document.getElementById('topicTitle').textContent = '📖 ' + topic.title;
+  const content = document.getElementById('topicContent');
+  let html = '';
+  if (topic.illustration) html += getIllustration(topic.illustration);
+  html += `<div class="card"><h2>Теория</h2>`;
+  topic.subtopics.forEach(st => {
+    html += `<div class="subtopic-card">
+      <h4>${st.title}</h4>
+      <div class="theory-text">${st.text}</div>
+    </div>`;
+  });
+  html += `<button class="explain-btn" onclick="explainSelection()">💡 Объяснить выделенное</button></div>`;
+  html += `<button class="btn btn-p" onclick="startTestForTopic('${topic.id}')">✏️ Пройти тест по теме (10 вопросов)</button>`;
+  html += `<button class="btn btn-s" onclick="go('s-theory')">← К списку тем</button>`;
+  content.innerHTML = html;
+  go('s-topic');
+}
+
+function explainSelection() {
+  const sel = window.getSelection().toString().trim();
+  if (!sel) { showToast('Сначала выдели слово или фразу в тексте'); return; }
+  openSheet('💡 ИИ-объяснение',
+    `Выделено: <b>«${sel}»</b><br><br>ИИ (демо): это понятие относится к ПДД РБ. В реальном приложении здесь будет краткое объяснение со ссылкой на пункт Правил.`);
+}
+
+/* ===== БАНК ВОПРОСОВ ===== */
+const TEST_POOL = [
+  { topic: 'signs', q: "Что означают знаки 2.1 и 3.24 на одной стойке?", opts: ["Главная дорога и минимальная скорость 60", "Главная дорога и ограничение максимальной скорости 60 км/ч", "Конец главной дороги и скорость 60", "Ограничение скорости 60 только зимой"], correctText: "Главная дорога и ограничение максимальной скорости 60 км/ч", exp: "2.1 «Главная дорога» даёт преимущество на перекрёстках, а 3.24 «60» ограничивает максимальную скорость до 60 км/ч (п. 5.1, 5.3 ПДД)." },
+  { topic: 'maneuvers', q: "Разрешён ли обгон на подъёме с ограниченной видимостью?", opts: ["Да, если нет встречных", "Нет, запрещён", "Да, с подачей звукового сигнала", "Только днём"], correctText: "Нет, запрещён", exp: "Обгон запрещён в конце подъёма и на участках с ограниченной видимостью (п. 96 ПДД)." },
+  { topic: 'signs', q: "Какой знак запрещает движение всех ТС в обоих направлениях?", opts: ["3.1 «Въезд запрещён»", "3.2 «Движение запрещено»", "3.3 «Движение механических ТС запрещено»", "3.4 «Движение грузовых АТС запрещено»"], correctText: "3.2 «Движение запрещено»", exp: "3.1 запрещает только въезд, а 3.2 — движение всех ТС в обоих направлениях (п. 5.3 ПДД)." },
+  { topic: 'markings', q: "Можно ли повернуть направо, если разметка плохо видна?", opts: ["Да, если нет помех", "Убедиться в отсутствии запрета и уступить", "Остановиться и ждать", "Подать звуковой сигнал"], correctText: "Убедиться в отсутствии запрета и уступить", exp: "При плохо видимой разметке руководствуйтесь знаками и общими правилами манёвра (п. 8.5 ПДД)." },
+  { topic: 'crossings', q: "Кто имеет преимущество на перекрёстке равнозначных дорог?", opts: ["Кто едет быстрее", "Кто выезжает справа", "Трамвай", "Кто поворачивает налево"], correctText: "Кто выезжает справа", exp: "На равнозначном перекрёстке уступает тот, у кого помеха справа (п. 110 ПДД)." },
+  { topic: 'traffic', q: "Что означает мигающий жёлтый сигнал светофора?", opts: ["Запрещает движение", "Разрешает движение, но требует внимания", "Требует остановиться", "Разрешает только поворот направо"], correctText: "Разрешает движение, но требует внимания", exp: "Мигающий жёлтый разрешает движение, но требует повышенного внимания (п. 36 ПДД)." },
+  { topic: 'maneuvers', q: "Можно ли остановиться на пешеходном переходе?", opts: ["Да, на 5 секунд", "Нет, остановка запрещена", "Да, если нет пешеходов", "Только днём"], correctText: "Нет, остановка запрещена", exp: "Остановка на пешеходном переходе запрещена (п. 143 ПДД)." },
+  { topic: 'terms', q: "Когда нужно подавать световой указатель поворота?", opts: ["Только во время манёвра", "Заблаговременно до манёвра и выключить сразу после", "Только после манёвра", "Необязательно"], correctText: "Заблаговременно до манёвра и выключить сразу после", exp: "Сигнал подаётся до начала манёвра и прекращается сразу после его завершения (п. 38 ПДД)." },
+  { topic: 'terms', q: "Какая максимальная скорость в населённом пункте по умолчанию?", opts: ["50 км/ч", "60 км/ч", "70 км/ч", "80 км/ч"], correctText: "60 км/ч", exp: "В населённых пунктах максимальная скорость — 60 км/ч, если не указано иное (п. 87 ПДД)." },
+  { topic: 'rights', q: "Что обязан делать водитель при ДТП?", opts: ["Уехать, если нет пострадавших", "Остановиться, включить аварийку, выставить знак, сообщить", "Просто продолжить движение", "Ждать, не выходя из машины"], correctText: "Остановиться, включить аварийку, выставить знак, сообщить", exp: "При ДТП водитель обязан остановиться, включить аварийную сигнализацию, выставить знак и сообщить о происшествии (п. 2.5 ПДД)." },
+  { topic: 'crossings', q: "Кто уступает на перекрёстке с главной дорогой?", opts: ["Тот, кто на главной", "Тот, кто на второстепенной", "Тот, кто поворачивает налево", "Трамвай"], correctText: "Тот, кто на второстепенной", exp: "Водитель на второстепенной дороге уступает тем, кто движется по главной (п. 109 ПДД)." },
+  { topic: 'terms', q: "Что такое «уступить дорогу»?", opts: ["Проехать первым", "Не создавать помех и при необходимости остановиться", "Подать сигнал", "Ускориться"], correctText: "Не создавать помех и при необходимости остановиться", exp: "«Уступить дорогу» — не создавать помех участникам, имеющим преимущество (п. 2.75 ПДД)." }
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ===== ТАЙМЕР ===== */
+let questionTimer = null;
+let questionSeconds = 0;
+
+function startTimer() {
+  stopTimer();
+  questionSeconds = 0;
+  updateTimerDisplay();
+  questionTimer = setInterval(() => {
+    questionSeconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+function stopTimer() {
+  if (questionTimer) { clearInterval(questionTimer); questionTimer = null; }
+}
+function updateTimerDisplay() {
+  const el = document.getElementById('testTimer');
+  if (el) el.textContent = `⏱ ${questionSeconds}с`;
+}
+
+/* ===== УЧЁТ АКТИВНОСТИ ===== */
+function logAnswer(correct, q) {
+  dailyDone++;
+  updateGoal();
+  const today = new Date().toISOString().slice(0, 10);
+  activity[today] = (activity[today] || 0) + 1;
+  updateTodayQuestions();
+  if (!correct) {
+    if (!wrongQuestions.find(x => x.q === q.q)) wrongQuestions.push(q);
+    renderWrongList();
+  }
+}
+function updateGoal() {
+  const pct = Math.min(1, dailyDone / dailyGoal);
+  const circle = document.getElementById('goalCircle');
+  const num = document.getElementById('goalNum');
+  if (!circle || !num) return;
+  const len = 188.5;
+  circle.style.strokeDashoffset = len * (1 - pct);
+  num.textContent = `${Math.min(dailyDone, dailyGoal)}/${dailyGoal}`;
+  const title = document.getElementById('goalTitle');
+  const sub = document.getElementById('goalSub');
+  if (dailyDone >= dailyGoal && title) {
+    title.textContent = '🎉 День закрыт!';
+    sub.textContent = 'Дневная цель выполнена. Отличная работа!';
+  }
+}
+function updateTodayQuestions() {
+  const el = document.getElementById('todayQuestions');
+  if (el) el.textContent = dailyDone;
+}
+
+/* ===== ЗАКЛАДКИ / ЗАМЕТКИ / РЕПОРТ ===== */
+function toggleBookmark() {
+  if (!testState) return;
+  const q = testState.questions[testState.index];
+  const idx = bookmarks.findIndex(x => x.q === q.q);
+  if (idx >= 0) {
+    bookmarks.splice(idx, 1);
+    showToast('Убрано из закладок');
+  } else {
+    bookmarks.push(q);
+    showToast('⭐ Добавлено в закладки');
+  }
+  updateBookmarkBtn();
+  renderBookmarks();
+}
+function updateBookmarkBtn() {
+  const btn = document.getElementById('bookmarkBtn');
+  if (!btn || !testState) return;
+  const q = testState.questions[testState.index];
+  const inBm = bookmarks.some(x => x.q === q.q);
+  btn.classList.toggle('active', inBm);
+  btn.textContent = inBm ? '⭐ В закладках' : '⭐ В закладки';
+}
+function openNote() {
+  if (!testState) return;
+  const q = testState.questions[testState.index];
+  openSheet('📝 Заметка к вопросу',
+    `<textarea class="field" id="noteText" rows="4" placeholder="Например: путаю 3.1 и 3.2...">${notes[q.q] || ''}</textarea>`,
+    `<button class="btn btn-p" onclick="saveNote()">Сохранить</button>`);
+}
+function saveNote() {
+  if (!testState) return;
+  const q = testState.questions[testState.index];
+  const val = document.getElementById('noteText').value.trim();
+  if (val) notes[q.q] = val; else delete notes[q.q];
+  closeSheet();
+  showToast('📝 Заметка сохранена');
+}
+function openReport() {
+  if (!testState) return;
+  const q = testState.questions[testState.index];
+  openSheet('⚠ Сообщить об ошибке',
+    `Вопрос: <b>${q.q}</b><br><br><textarea class="field" id="reportText" rows="3" placeholder="Что не так с вопросом?"></textarea>`,
+    `<button class="btn btn-o" onclick="sendReport()">Отправить</button>`);
+}
+function sendReport() {
+  const t = document.getElementById('reportText').value.trim();
+  if (!t) return showToast('Опиши, что не так');
+  closeSheet();
+  showToast('⚠ Репорт отправлен администратору');
+}
+
+function renderBookmarks() {
+  const list = document.getElementById('bookmarksList');
+  if (list) {
+    if (!bookmarks.length) list.innerHTML = `<p class="muted">Пока нет закладок</p>`;
+    else list.innerHTML = bookmarks.slice(0, 3).map(b => `<p class="muted" style="margin:4px 0">• ${b.q.slice(0, 60)}...</p>`).join('');
+  }
+  const full = document.getElementById('bookmarksFullList');
+  if (full) {
+    if (!bookmarks.length) {
+      full.innerHTML = `<div class="card"><p class="muted">Пока нет закладок. Отмечай вопросы звёздочкой ⭐ в тесте.</p></div>`;
+    } else {
+      full.innerHTML = bookmarks.map((b, i) => `
+        <div class="card">
+          <p style="font-weight:800;font-size:14.5px;margin-bottom:6px">${b.q}</p>
+          <p class="muted">Правильный ответ: ${b.correctText}</p>
+          ${notes[b.q] ? `<p class="muted" style="margin-top:6px">📝 ${notes[b.q]}</p>` : ''}
+          <button class="btn btn-s btn-sm" style="margin-top:8px" onclick="removeBookmark(${i})">Убрать</button>
+        </div>
+      `).join('');
+    }
+  }
+}
+function removeBookmark(i) {
+  bookmarks.splice(i, 1);
+  renderBookmarks();
+  showToast('Убрано из закладок');
+}
+
+function renderWrongList() {
+  const el = document.getElementById('wrongList');
+  if (!el) return;
+  if (!wrongQuestions.length) {
+    el.innerHTML = `<p class="muted">Пока нет ошибок — отлично!</p>`;
+  } else {
+    el.innerHTML = wrongQuestions.slice(0, 4).map((w) => `
+      <div class="stat-row"><span style="flex:1;font-size:13px">${w.q.slice(0, 50)}...</span><span class="red" style="font-weight:800">ошибка</span></div>
+    `).join('');
+  }
+}
+
+/* ===== ДНЕВНОЙ ВОПРОС ===== */
+let dailyQuestion = null;
+function setupDailyQuestion() {
+  dailyQuestion = TEST_POOL[0];
+  const el = document.getElementById('dailyQText');
+  if (el) el.textContent = dailyQuestion.q;
+}
+function startDailyQuestion() {
+  if (!dailyQuestion) setupDailyQuestion();
+  testState = {
+    questions: [dailyQuestion],
+    index: 0, correct: 0, answered: false, finished: false, topicId: null
+  };
+  document.getElementById('testTopicPill').textContent = 'Вопрос дня';
+  go('s-test');
+  renderTestQuestion();
+}
+
+/* ===== ТЕСТ ===== */
+let testState = null;
+
+function startTestForTopic(topicId, btn) {
+  const byTopic = TEST_POOL.filter(q => q.topic === topicId);
+  const rest = TEST_POOL.filter(q => q.topic !== topicId);
+  let questions = shuffle(byTopic);
+  if (questions.length < 10) {
+    questions = questions.concat(shuffle(rest).slice(0, 10 - questions.length));
+  }
+  questions = shuffle(questions).slice(0, 10);
+  testState = { questions, index: 0, correct: 0, answered: false, finished: false, topicId };
+  const topic = THEORY_DATA.find(t => t.id === topicId);
+  document.getElementById('testTopicPill').textContent = topic ? topic.title : 'Тест';
+  go('s-test', btn);
+  renderTestQuestion();
+}
+
+function startTest(btn) {
+  testState = { questions: shuffle(TEST_POOL).slice(0, 10), index: 0, correct: 0, answered: false, finished: false, topicId: null };
+  document.getElementById('testTopicPill').textContent = 'Общий тест';
+  go('s-test', btn);
+  renderTestQuestion();
+}
+
+function goTestFromNav(btn) {
+  if (!testState || testState.finished) startTest(btn);
+  else go('s-test', btn);
+}
+
+function renderTestQuestion() {
+  const q = testState.questions[testState.index];
+  testState.answered = false;
+  document.getElementById('testTitle').textContent = `Вопрос ${testState.index + 1}/${testState.questions.length}`;
+  document.getElementById('testQuestion').textContent = q.q;
+  const optsDiv = document.getElementById('testOptions');
+  optsDiv.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  const shuffled = shuffle(q.opts);
+  shuffled.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.dataset.text = text;
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
+    btn.onclick = () => answerTest(btn, text === q.correctText, q);
+    optsDiv.appendChild(btn);
+  });
+  document.getElementById('testExplanation').style.display = 'none';
+  document.getElementById('testNextBtn').style.display = 'none';
+  updateBookmarkBtn();
+  startTimer();
+}
+
+function answerTest(el, correct, q) {
+  if (testState.answered) return;
+  testState.answered = true;
+  stopTimer();
+  const opts = document.querySelectorAll('#testOptions .opt');
+  opts.forEach(o => {
+    o.disabled = true;
+    if (o.dataset.text === q.correctText) o.classList.add('correct');
+  });
+  if (!correct) el.classList.add('wrong');
+  if (correct) testState.correct++;
+  logAnswer(correct, q);
+  document.getElementById('testExplanationText').textContent = q.exp;
+  document.getElementById('testExplanation').style.display = 'block';
+  const nextBtn = document.getElementById('testNextBtn');
+  nextBtn.style.display = 'flex';
+  nextBtn.textContent = testState.index === testState.questions.length - 1 ? 'Показать результат →' : 'Следующий вопрос →';
+}
+
+function nextTestQuestion() {
+  if (testState.index < testState.questions.length - 1) {
+    testState.index++;
+    renderTestQuestion();
+  } else {
+    showTestResult();
+  }
+}
+
+function showTestResult() {
+  testState.finished = true;
+  stopTimer();
+  const total = testState.questions.length;
+  const correct = testState.correct;
+  const mistakes = total - correct;
+  const passed = mistakes <= 1;
+  const topic = testState.topicId ? THEORY_DATA.find(t => t.id === testState.topicId) : null;
+  if (topic) {
+    topic.status = passed ? 'mastered' : 'not_mastered';
+    renderTheoryList();
+  }
+  const card = document.getElementById('resultCard');
+  if (passed) {
+    card.style.borderColor = 'rgba(0,255,136,0.6)';
+    card.style.background = 'rgba(0,255,136,0.1)';
+    card.style.boxShadow = '0 0 28px rgba(0,255,136,0.22)';
+    card.innerHTML = `<h2 style="color:var(--green)">✅ Тест сдан</h2>
+      <div class="big green" style="font-size:34px">${correct} / ${total}</div>
+      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${topic ? 'Тема переведена в статус <b class="green">«Усвоено»</b>.' : ''}</p>`;
+  } else {
+    card.style.borderColor = 'rgba(255,77,94,0.6)';
+    card.style.background = 'rgba(255,77,94,0.1)';
+    card.style.boxShadow = '0 0 28px rgba(255,77,94,0.22)';
+    card.innerHTML = `<h2 style="color:var(--red)">❌ Тест не сдан</h2>
+      <div class="big red" style="font-size:34px">${correct} / ${total}</div>
+      <p class="muted" style="margin-top:6px">Ошибок: ${mistakes}. ${topic ? 'Тема остаётся <b class="orange">«Не усвоено»</b>.' : ''}</p>
+      <p class="muted" style="margin-top:6px">Следующий тест будет из других вопросов (перемешано).</p>`;
+  }
+  go('s-result');
+}
+
+function retryTest() {
+  if (testState.topicId) startTestForTopic(testState.topicId);
+  else startTest();
+}
+function shareResult() { showToast('📤 Ссылка на результат скопирована (демо)'); }
+
+/* ===== ТОЛЬКО ОШИБКИ ===== */
+function startWrongOnly() {
+  if (!wrongQuestions.length) { showToast('Ошибок пока нет — отлично!'); return; }
+  const questions = shuffle(wrongQuestions).slice(0, 10);
+  testState = { questions, index: 0, correct: 0, answered: false, finished: false, topicId: null };
+  document.getElementById('testTopicPill').textContent = 'Работа над ошибками';
+  go('s-test');
+  renderTestQuestion();
+}
+
+/* ===== МИКС ===== */
+let mixState = null;
+const MIX_POOL = [
+  { q: "Разрешён ли обгон на подъёме с ограниченной видимостью?", opts: ["Да, если нет встречных", "Нет, запрещён", "Да, с сигналом", "Только днём"], correctText: "Нет, запрещён", exp: "Обгон запрещён в конце подъёма и на участках с ограниченной видимостью (п. 96 ПДД).", meta: "Вес: высокий · ошибался 3 раза · Тема: Обгон" },
+  { q: "Что означает мигающий жёлтый сигнал?", opts: ["Запрещает движение", "Разрешает, но требует внимания", "Требует остановки", "Только направо"], correctText: "Разрешает, но требует внимания", exp: "Мигающий жёлтый разрешает движение с повышенным вниманием (п. 36 ПДД).", meta: "Вес: средний · 2 ошибки · Тема: Светофоры" },
+  { q: "Можно ли остановиться на пешеходном переходе?", opts: ["Да, на 5 сек", "Нет, запрещено", "Если нет пешеходов", "Только днём"], correctText: "Нет, запрещено", exp: "Остановка на переходе запрещена (п. 143 ПДД).", meta: "Вес: высокий · 2 ошибки · Тема: Остановка" }
+];
+function startMix() {
+  mixState = { questions: shuffle(MIX_POOL), index: 0, correct: 0, answered: false };
+  go('s-mix');
+  renderMixQuestion();
+}
+function renderMixQuestion() {
+  const q = mixState.questions[mixState.index];
+  mixState.answered = false;
+  document.getElementById('mixPill').textContent = `${mixState.index + 1} / ${mixState.questions.length}`;
+  document.getElementById('mixMeta').textContent = q.meta;
+  document.getElementById('mixQuestion').textContent = q.q;
+  const optsDiv = document.getElementById('mixOptions');
+  optsDiv.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  const shuffled = shuffle(q.opts);
+  shuffled.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.dataset.text = text;
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
+    btn.onclick = () => answerMix(btn, text === q.correctText, q);
+    optsDiv.appendChild(btn);
+  });
+  document.getElementById('mixExplanation').style.display = 'none';
+  document.getElementById('mixNextBtn').style.display = 'none';
+}
+function answerMix(el, correct, q) {
+  if (mixState.answered) return;
+  mixState.answered = true;
+  const opts = document.querySelectorAll('#mixOptions .opt');
+  opts.forEach(o => {
+    o.disabled = true;
+    if (o.dataset.text === q.correctText) o.classList.add('correct');
+  });
+  if (!correct) el.classList.add('wrong');
+  if (correct) mixState.correct++;
+  logAnswer(correct, q);
+  document.getElementById('mixExplanationText').textContent = q.exp;
+  document.getElementById('mixExplanation').style.display = 'block';
+  const nextBtn = document.getElementById('mixNextBtn');
+  nextBtn.style.display = 'flex';
+  nextBtn.textContent = mixState.index === mixState.questions.length - 1 ? 'Завершить микс →' : 'Дальше →';
+}
+function nextMixQuestion() {
+  if (mixState.index < mixState.questions.length - 1) {
+    mixState.index++;
+    renderMixQuestion();
+  } else {
+    showToast(`Микс завершён: ${mixState.correct} из ${mixState.questions.length}`);
+    go('s-today');
+  }
+}
+
+/* ===== МАРАФОН ===== */
+let marathonState = { questions: [], index: 0, streak: 0, best: 0, answered: false };
+function startMarathon() {
+  marathonState = { questions: shuffle(TEST_POOL), index: 0, streak: 0, best: marathonState.best || 0, answered: false };
+  document.getElementById('marathonCounter').textContent = '0';
+  document.getElementById('marathonBest').textContent = 'Рекорд: ' + marathonState.best;
+  go('s-marathon');
+  renderMarathonQuestion();
+}
+function renderMarathonQuestion() {
+  if (marathonState.index >= marathonState.questions.length) {
+    marathonState.questions = shuffle(TEST_POOL);
+    marathonState.index = 0;
+  }
+  const q = marathonState.questions[marathonState.index];
+  marathonState.answered = false;
+  document.getElementById('marathonQuestion').textContent = q.q;
+  const optsDiv = document.getElementById('marathonOptions');
+  optsDiv.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  const shuffled = shuffle(q.opts);
+  shuffled.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.dataset.text = text;
+    btn.innerHTML = `<span class="l">${letters[i]}</span>${text}`;
+    btn.onclick = () => answerMarathon(btn, text === q.correctText, q);
+    optsDiv.appendChild(btn);
+  });
+  document.getElementById('marathonExplanation').style.display = 'none';
+  const nextBtn = document.getElementById('marathonNextBtn');
+  nextBtn.style.display = 'none';
+  nextBtn.onclick = nextMarathon;
+}
+function answerMarathon(el, correct, q) {
+  if (marathonState.answered) return;
+  marathonState.answered = true;
+  const opts = document.querySelectorAll('#marathonOptions .opt');
+  opts.forEach(o => {
+    o.disabled = true;
+    if (o.dataset.text === q.correctText) o.classList.add('correct');
+  });
+  if (!correct) el.classList.add('wrong');
+  if (correct) {
+    marathonState.streak++;
+    if (marathonState.streak > marathonState.best) marathonState.best = marathonState.streak;
+    document.getElementById('marathonCounter').textContent = marathonState.streak;
+    document.getElementById('marathonBest').textContent = 'Рекорд: ' + marathonState.best;
+    document.getElementById('marathonExplanationText').textContent = q.exp;
+    document.getElementById('marathonExplanation').style.display = 'block';
+    const btn = document.getElementById('marathonNextBtn');
+    btn.style.display = 'flex';
+    btn.textContent = 'Дальше →';
+    btn.onclick = nextMarathon;
+  } else {
+    document.getElementById('marathonExplanationText').textContent = '❌ Ошибка. Серия прервана. Правильный ответ: ' + q.correctText + '. ' + q.exp;
+    document.getElementById('marathonExplanation').style.display = 'block';
+    const btn = document.getElementById('marathonNextBtn');
+    btn.style.display = 'flex';
+    btn.textContent = 'Начать заново →';
+    btn.onclick = () => startMarathon();
+  }
+}
+function nextMarathon() {
+  marathonState.index++;
+  renderMarathonQuestion();
+}
+
+/* ===== КАЛЕНДАРЬ ===== */
+function renderHeatmap() {
+  const el = document.getElementById('heatmap');
+  if (!el) return;
+  el.innerHTML = '';
+  const today = new Date();
+  const days = [];
+  for (let i = 34; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    days.push(d);
+  }
+  days.forEach((d, idx) => {
+    const key = d.toISOString().slice(0, 10);
+    let count = activity[key] || 0;
+    if (idx === 34) count = dailyDone || count;
+    const cell = document.createElement('div');
+    cell.className = 'heat-cell';
+    if (count >= 12) cell.classList.add('l4');
+    else if (count >= 8) cell.classList.add('l3');
+    else if (count >= 4) cell.classList.add('l2');
+    else if (count >= 1) cell.classList.add('l1');
+    cell.title = key + ': ' + count;
+    el.appendChild(cell);
+  });
+}
+
+/* ===== ДОСТИЖЕНИЯ ===== */
+function renderAchievements() {
+  const el = document.getElementById('achGrid');
+  if (!el) return;
+  el.innerHTML = achievements.map(a => `
+    <div class="ach-card ${a.unlocked ? 'unlocked' : 'locked'}">
+      <div class="ach-ico">${a.unlocked ? a.ico : '🔒'}</div>
+      <b>${a.title}</b>
+      <span>${a.desc}</span>
+    </div>
+  `).join('');
+}
+
+/* ===== INIT ===== */
+setGlobalSeason('winter');
+renderTheoryList();
+setupDailyQuestion();
+updateGoal();
+updateTodayQuestions();
+renderBookmarks();
+renderWrongList();
+renderHeatmap();
+renderAchievements();
+</script>
+</body>
+</html>
